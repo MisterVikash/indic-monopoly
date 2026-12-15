@@ -41,7 +41,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 .lobby-hdr h2{font-family:serif;font-size:1.7rem;color:#F0C040}
 .lobby-hdr p{color:rgba(255,255,255,.38);margin-top:6px;font-size:.88rem}
 .lobby-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;max-height:52vh;overflow-y:auto;padding:2px}
-.g-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.g-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;text-align:left;font-family:inherit;color:inherit;width:100%}
 .g-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#FF6B00,#F0C040)}
 .g-card:hover{background:rgba(255,255,255,.11);transform:translateY(-2px);border-color:rgba(255,107,0,.4)}
 .g-card:focus{outline:3px solid #F0C040;outline-offset:2px}
@@ -67,20 +67,21 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 .game-layout{display:grid;grid-template-columns:1fr 300px;height:100vh}
 @media(max-width:820px){.game-layout{grid-template-columns:1fr;height:auto;min-height:100vh}}
 .board-wrap{display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;background:rgba(0,0,0,.2)}
-.board{display:grid;grid-template-columns:62px repeat(8,1fr) 62px;grid-template-rows:62px repeat(8,1fr) 62px;width:min(550px,93vw);height:min(550px,93vw);border:2px solid rgba(255,255,255,.22);border-radius:8px;overflow:hidden;background:rgba(8,18,38,.96)}
+.board{display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);width:min(660px,94vw);height:min(660px,94vw);border:2px solid rgba(255,255,255,.22);border-radius:8px;overflow:hidden;background:rgba(8,18,38,.96);position:relative}
+.b-row{display:contents}
 .cell{border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:2px;overflow:hidden;cursor:default}
 .cell.can-click{cursor:pointer}
 .cell.can-click:hover{background:rgba(255,255,255,.06)}
 .cell.can-click:focus{outline:2px solid #F0C040}
 .cell.corner-cell{background:rgba(255,255,255,.04)}
 .c-bar{position:absolute;top:0;left:0;right:0;height:5px}
-.c-icon{font-size:.88rem;margin-bottom:1px}
-.c-name{font-size:.37rem;text-align:center;line-height:1.2;color:rgba(255,255,255,.8);word-break:break-word;max-width:100%;padding:1px}
-.c-price{font-size:.34rem;color:#F0C040;font-weight:700}
-.o-dot{position:absolute;bottom:2px;right:2px;width:6px;height:6px;border-radius:50%}
+.c-icon{font-size:.9rem;margin-bottom:1px;line-height:1}
+.c-name{font-size:.44rem;text-align:center;line-height:1.15;color:rgba(255,255,255,.85);word-break:break-word;max-width:100%;padding:1px}
+.c-price{font-size:.4rem;color:#F0C040;font-weight:700}
+.o-dot{position:absolute;top:2px;right:2px;width:13px;height:13px;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff;border:1px solid rgba(0,0,0,.45);line-height:1}
 .tok-wrap{position:absolute;bottom:2px;left:2px;display:flex;flex-wrap:wrap;gap:1px}
 .tok{width:8px;height:8px;border-radius:50%;border:1px solid rgba(255,255,255,.5);font-size:5px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
-.b-center{grid-column:2/10;grid-row:2/10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.015)}
+.b-center{position:absolute;left:9.0909%;top:9.0909%;width:81.8182%;height:81.8182%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,18,38,.55);pointer-events:none}
 .b-flag{font-size:clamp(1.4rem,3.5vw,2.6rem);margin-bottom:4px}
 .b-title{font-family:serif;font-size:clamp(.65rem,1.8vw,1.2rem);font-weight:900;background:linear-gradient(135deg,#F0C040,#FF6B00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-align:center;line-height:1.2}
 .b-sub{font-size:clamp(.38rem,1vw,.65rem);color:rgba(255,255,255,.28);margin-top:3px;text-align:center}
@@ -108,7 +109,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 .btn-act:focus{outline:2px solid #F0C040;outline-offset:1px}
 .btn-act.roll{background:rgba(255,107,0,.18);border-color:rgba(255,107,0,.36);color:#FF6B00}
 .btn-act.roll:hover{background:rgba(255,107,0,.3)}
-.btn-act.roll:disabled{opacity:.35;cursor:not-allowed}
+.btn-act.roll:disabled,.btn-act[aria-disabled="true"]{opacity:.38;cursor:not-allowed}
 .btn-act.danger{background:rgba(198,40,40,.1);border-color:rgba(198,40,40,.22);color:rgba(255,120,120,.82)}
 .btn-act.danger:hover{background:rgba(198,40,40,.26)}
 .chat-wrap{flex:1;display:flex;flex-direction:column;min-height:0}
@@ -149,7 +150,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 .ev-amt.gain{color:#81C784}
 .ev-amt.loss{color:#EF5350}
 .sell-list{max-height:270px;overflow-y:auto;margin:10px 0}
-.sell-item{display:flex;align-items:center;gap:9px;padding:8px 10px;background:rgba(255,255,255,.04);border-radius:8px;margin-bottom:6px;cursor:pointer;border:2px solid transparent;transition:all .15s}
+.sell-item{display:flex;align-items:center;gap:9px;padding:8px 10px;background:rgba(255,255,255,.04);border-radius:8px;margin-bottom:6px;cursor:pointer;border:2px solid transparent;transition:all .15s;width:100%;font-family:inherit;color:inherit;text-align:left}
 .sell-item:hover{border-color:#FF6B00;background:rgba(255,107,0,.08)}
 .sell-item:focus{outline:2px solid #F0C040}
 .sell-item.sel{border-color:#FF6B00;background:rgba(255,107,0,.13)}
@@ -162,6 +163,20 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 .vp-name{font-size:.75rem;font-weight:600;margin-bottom:2px}
 .vp-price{font-size:.67rem;color:#F0C040}
 .vp-rent{font-size:.63rem;color:rgba(255,255,255,.32)}
+.vprops-acc{max-height:52vh;overflow-y:auto;margin:6px 0 10px}
+.acc{margin:0 0 8px}
+.acc-h{margin:0;font-size:1rem}
+.acc-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:10px;color:#fff;font-family:inherit;font-size:.86rem;font-weight:700;cursor:pointer;text-align:left}
+.acc-btn:hover{background:rgba(255,255,255,.12)}
+.acc-btn[aria-expanded="true"]{border-color:#FF6B00;background:rgba(255,107,0,.14)}
+.acc-ind{font-size:.95rem;color:#F0C040;flex-shrink:0}
+.acc-panel{max-height:190px;overflow-y:auto;padding:8px 2px 2px}
+.vp-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.vp-list li{background:rgba(255,255,255,.04);border-radius:8px;padding:8px 11px;border-left:4px solid #888}
+.vp-name{font-size:.8rem;font-weight:600;margin-bottom:2px}
+.vp-meta{font-size:.68rem;color:rgba(255,255,255,.5)}
+#modal-vprops .modal{max-height:88vh;overflow-y:auto}
+.pick-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .win-card{text-align:center;padding:38px}
 .win-icon{font-size:4.5rem;margin-bottom:12px;animation:bounce 1s infinite}
 .win-card h2{font-family:serif;font-size:2rem;background:linear-gradient(135deg,#F0C040,#FF6B00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:9px}
@@ -187,14 +202,16 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 </head>
 <body>
 <a href="#screen-home" class="skip-link">Skip to main content</a>
-<div id="notif-area" class="notif-area" role="status" aria-live="polite"></div>
+<div id="notif-area" class="notif-area"></div>
+<div id="sr-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="sr-alert" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
 <div id="loader" class="loader" role="status" aria-live="polite">
   <div class="spin-ring"></div>
   <div style="color:rgba(255,255,255,.6);font-size:.85rem">Loading...</div>
 </div>
 
 <!-- HOME -->
-<div id="screen-home" class="screen active" role="main" aria-label="Home Screen">
+<div id="screen-home" class="screen active" role="main" tabindex="-1" aria-label="Home Screen">
   <div class="logo">
     <div class="logo-wheel" aria-hidden="true">&#9784;</div>
     <div class="logo-title">Indic Monopoly</div>
@@ -204,6 +221,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
     <button class="btn-p" id="btn-create" aria-label="Create a new game">&#127918; Create Game</button>
     <button class="btn-s" id="btn-join" aria-label="Join an existing game">&#128682; Join Game</button>
     <button class="btn-s" id="btn-restore" aria-label="Restore your game" style="background:rgba(255,107,0,.12);border-color:rgba(255,107,0,.3);color:rgba(255,107,0,.9)">&#128274; Restore My Game</button>
+    <button class="btn-s" id="btn-resume" style="display:none;background:rgba(46,125,50,.16);border-color:rgba(46,125,50,.4);color:#A5D6A7">&#9654; Resume Saved Game</button>
     <p style="text-align:center;font-size:.7rem;color:rgba(255,255,255,.26);margin-top:4px">
       <span class="live-dot" aria-hidden="true"></span>Real-time multiplayer &bull; Screen reader friendly
     </p>
@@ -211,7 +229,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 </div>
 
 <!-- LOBBY -->
-<div id="screen-lobby" class="screen" role="main" aria-label="Game Lobby">
+<div id="screen-lobby" class="screen" role="main" tabindex="-1" aria-label="Game Lobby">
   <div class="lobby-wrap">
     <div class="lobby-hdr">
       <h2>&#127919; Available Games</h2>
@@ -225,7 +243,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 </div>
 
 <!-- WAITING ROOM -->
-<div id="screen-waiting" class="screen" role="main" aria-label="Waiting Room">
+<div id="screen-waiting" class="screen" role="main" tabindex="-1" aria-label="Waiting Room">
   <div class="waiting-wrap">
     <h2 id="wr-name">Game Room</h2>
     <div style="color:rgba(255,255,255,.42);font-size:.83rem">Board: <strong id="wr-board" style="color:#FF6B00">-</strong></div>
@@ -239,10 +257,11 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 </div>
 
 <!-- GAME -->
-<div id="screen-game" class="screen" role="main" aria-label="Game Board">
+<div id="screen-game" class="screen" role="main" tabindex="-1" aria-label="Game Board">
   <div class="game-layout">
     <div class="board-wrap">
-      <div class="board" id="game-board" role="grid" aria-label="Indic Monopoly Board"></div>
+      <div class="board" id="game-board" role="grid" aria-label="Indic Monopoly board" aria-describedby="board-help" aria-rowcount="11" aria-colcount="11"></div>
+      <p id="board-help" class="sr-only">The board has 40 squares. Use the arrow keys to move from square to square around the board. Press Enter on a property to hear its details.</p>
     </div>
     <aside class="side" aria-label="Game Controls">
       <div class="side-hdr">
@@ -251,19 +270,21 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
       </div>
       <div class="turn-bar" id="turn-bar" aria-live="polite" aria-atomic="true">Waiting...</div>
       <div class="pstrip" id="pstrip" role="list" aria-label="Players"></div>
-      <div class="dice-row">
-        <div class="die" id="die1" aria-label="Die 1">&#127922;</div>
-        <div class="die" id="die2" aria-label="Die 2">&#127922;</div>
-        <div class="dice-info">
+      <div class="dice-row" role="group" aria-label="Dice">
+        <div class="die" id="die1" role="img" aria-label="First die, not rolled yet">&#127922;</div>
+        <div class="die" id="die2" role="img" aria-label="Second die, not rolled yet">&#127922;</div>
+        <div class="dice-info" aria-live="polite" aria-atomic="true">
           <strong id="dice-result">Roll the dice!</strong>
           <span id="dice-moved"></span>
         </div>
       </div>
       <div class="act-grid" role="toolbar" aria-label="Game actions">
-        <button class="btn-act roll" id="btn-roll" disabled aria-label="Roll dice" style="grid-column:1/-1">&#127922; Roll Dice — It's your turn!</button>
-        <button class="btn-act" id="btn-myprops" aria-label="My properties">&#127968; My Props</button>
-        <button class="btn-act" id="btn-others" aria-label="Others props">&#128101; Others Props</button>
-        <button class="btn-act danger" id="btn-leave-game" aria-label="Leave game" style="grid-column:1/-1">&#128682; Leave Game</button>
+        <button class="btn-act roll" id="btn-roll" aria-label="Roll dice" aria-disabled="true" style="grid-column:1/-1">&#127922; Roll Dice</button>
+        <button class="btn-act" id="btn-myprops" aria-label="My properties, shortcut P">&#127968; My Props (P)</button>
+        <button class="btn-act" id="btn-others" aria-label="Another player's properties, shortcut Shift plus P">&#128101; Others (Shift+P)</button>
+        <button class="btn-act" id="btn-allprops" aria-label="View all properties, shortcut A">&#128203; All Props (A)</button>
+        <button class="btn-act" id="btn-unknown" aria-label="View unknown properties, shortcut Shift plus A">&#10067; Unknown (Shift+A)</button>
+        <button class="btn-act danger" id="btn-leave-game" aria-label="Leave game, shortcut Q" style="grid-column:1/-1">&#128682; Leave Game (Q)</button>
       </div>
       <section class="chat-wrap" aria-label="Chat">
         <div class="chat-box" id="chat-box" role="log" aria-live="polite" aria-label="Chat messages"></div>
@@ -279,7 +300,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 
 <!-- MODAL: CREATE -->
 <div id="modal-create" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="mc-h">
-  <div class="modal">
+  <div class="modal" tabindex="-1">
     <h2 id="mc-h">&#127918; Create New Game</h2>
     <label for="inp-cname">Your Name</label>
     <input type="text" id="inp-cname" placeholder="Enter your name..." maxlength="20" autocomplete="given-name">
@@ -327,7 +348,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 </div>
 <!-- MODAL: PROPERTY -->
 <div id="modal-prop" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="mp-h">
-  <div class="prop-modal">
+  <div class="prop-modal" tabindex="-1">
     <div class="p-cbar" id="prop-cbar"></div>
     <h3 id="mp-h">Property</h3>
     <div class="prop-tag" id="prop-tag"></div>
@@ -339,7 +360,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 
 <!-- MODAL: INFO/EVENT -->
 <div id="modal-info" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="mi-h">
-  <div class="ev-card">
+  <div class="ev-card" tabindex="-1">
     <div class="ev-icon" id="ev-icon">i</div>
     <div class="ev-title" id="mi-h">Info</div>
     <div class="ev-desc" id="ev-desc"></div>
@@ -365,14 +386,24 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 <div id="modal-vprops" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="mvp-h">
   <div class="modal" style="max-width:500px">
     <h2 id="mvp-h">Properties</h2>
-    <div id="vprops-content" class="vprops-grid"></div>
+    <p class="vp-meta" style="margin-bottom:6px">Sections expand one at a time. Press Enter on a section to open or close it.</p>
+    <div id="vprops-content" class="vprops-acc"></div>
     <button class="btn-p" id="btn-close-vprops" style="margin-top:9px">Close</button>
+  </div>
+</div>
+
+<!-- MODAL: PICK PLAYER -->
+<div id="modal-pick" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="mpick-h">
+  <div class="modal" tabindex="-1">
+    <h2 id="mpick-h">Whose properties?</h2>
+    <div id="pick-list" class="pick-list"></div>
+    <button class="btn-s" id="btn-pick-cancel">Cancel</button>
   </div>
 </div>
 
 <!-- MODAL: WIN -->
 <div id="modal-win" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="mw-h">
-  <div class="win-card">
+  <div class="win-card" tabindex="-1">
     <div class="win-icon" aria-hidden="true">&#127942;</div>
     <h2 id="mw-h">You Won!</h2>
     <p id="win-desc">Congratulations!</p>
@@ -391,7 +422,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 // ============================================================
 
 if(window.location.protocol==='file:'){
-  document.body.innerHTML='<div style="font-family:sans-serif;background:#1A0A00;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px"><div style="background:rgba(255,255,255,.08);border:2px solid #FF6B00;border-radius:16px;padding:36px;max-width:500px;text-align:center;color:#fff"><div style="font-size:3rem;margin-bottom:16px">&#9888;</div><h2 style="color:#F0C040;margin-bottom:12px">Please use local server!</h2><p style="color:rgba(255,255,255,.7);line-height:1.7">Run <strong>START-GAME.bat</strong> or open via <strong>http://localhost:8080</strong></p></div></div>';
+  document.body.innerHTML='<div style="font-family:sans-serif;background:#1A0A00;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px"><div style="background:rgba(255,255,255,.08);border:2px solid #FF6B00;border-radius:16px;padding:36px;max-width:500px;text-align:center;color:#fff"><div style="font-size:3rem;margin-bottom:16px">&#9888;</div><h2 style="color:#F0C040;margin-bottom:12px">Please use local server!</h2><p style="color:rgba(255,255,255,.7);line-height:1.7">Open a terminal in this folder and run <strong>python -m http.server 8080</strong>, then open <strong>http://localhost:8080</strong> in your browser.</p></div></div>';
   throw new Error('file:// not supported');
 }
 
@@ -433,8 +464,11 @@ var COLORS={
   station:'#37474F',public_:'#00695C'
 };
 var PCOLORS=['#FF6B00','#1565C0','#2E7D32','#AD1457','#6A1B9A','#E65100'];
-var START_MONEY=1500,SALARY=200,JAIL=10,GO_JAIL=28;
-var INACTIVE_TIMEOUT=2*60*1000; // 2 minutes
+var START_MONEY=1500,SALARY=200,JAIL=10,GO_JAIL=30,BOARD_SIZE=40;
+var HEARTBEAT_MS=60*1000;              // how often a present client says it is here
+var IDLE_BEFORE_COUNTDOWN_MS=60*1000;  // one minute of quiet before the close countdown starts
+var CLOSE_COUNTDOWN_MS=5*60*1000;      // then five minutes before the room is closed
+var CLOSE_THRESHOLDS=[300,120,60,30,10]; // seconds left at which the countdown is announced
 
 var BOARDS=[
   {id:'rajasthan',name:'Rajasthan',capital:'Jaipur',
@@ -574,7 +608,7 @@ var BOARDS=[
 // Global state
 var db=null,myId=null,myName='',myGid=null,isHost=false,gs=null;
 var bd=null,cells=[],jTimers={},wrL=[],gL=null,myTurn=false,joiningG=null,selSell=null;
-var inactiveTimer=null;
+var inactiveTimer=null,hbTimer=null;
 
 // Firebase helpers
 function R(p){return db.ref(p);}
@@ -595,18 +629,45 @@ function showScreen(id){
   document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');s.style.display='none';});
   var el=G(id);if(el){el.style.display='flex';el.classList.add('active');}
 }
-function openM(id){G(id).classList.add('open');}
-function closeM(id){G(id).classList.remove('open');}
-function load(on){if(on){G('loader').classList.add('on');}else{G('loader').classList.remove('on');}}
-function focusEl(id){setTimeout(function(){var el=G(id);if(el)el.focus();},80);}
-
-function announce(msg){
-  var el=document.createElement('div');
-  el.setAttribute('role','status');el.setAttribute('aria-live','polite');
-  el.className='sr-only';el.textContent=msg;
-  document.body.appendChild(el);
-  setTimeout(function(){el.remove();},3000);
+var openModalId=null,modalReturnFocus=null;
+function openM(id){
+  var el=G(id);if(!el)return;
+  if(openModalId&&openModalId!==id){var prev=G(openModalId);if(prev)prev.classList.remove('open');}
+  if(!openModalId)modalReturnFocus=document.activeElement;
+  openModalId=id;el.classList.add('open');
 }
+function closeM(id){
+  var el=G(id);if(!el)return;
+  el.classList.remove('open');
+  if(openModalId===id)openModalId=null;
+  var back=modalReturnFocus;modalReturnFocus=null;
+  if(back&&document.body.contains(back)&&back.offsetParent!==null){try{back.focus();return;}catch(e){}}
+  var sc=document.querySelector('.screen.active');
+  if(sc){try{sc.focus();}catch(e){}}
+}
+function load(on){if(on){G('loader').classList.add('on');}else{G('loader').classList.remove('on');}}
+function focusEl(id){setTimeout(function(){var el=G(id);if(el&&typeof el.focus==='function')el.focus();},80);}
+
+var srStatus=null,srAlert=null,srT=null,srA=null;
+function announce(msg){
+  if(!srStatus)srStatus=G('sr-status');
+  if(!srStatus||!msg)return;
+  srStatus.textContent='';clearTimeout(srT);
+  srT=setTimeout(function(){srStatus.textContent=msg;},60);
+}
+function announceAlert(msg){
+  if(!srAlert)srAlert=G('sr-alert');
+  if(!srAlert||!msg)return;
+  srAlert.textContent='';clearTimeout(srA);
+  srA=setTimeout(function(){srAlert.textContent=msg;},60);
+}
+function toArr(v){
+  if(!v)return [];
+  if(Array.isArray(v))return v.filter(function(x){return x!==null&&x!==undefined;});
+  if(typeof v==='object')return Object.keys(v).sort(function(a,b){return (Number(a)||0)-(Number(b)||0);}).map(function(k){return v[k];}).filter(function(x){return x!==null&&x!==undefined;});
+  return [];
+}
+function plain(s){return String(s||'').replace(/<[^>]*>/g,' ').replace(/&[a-zA-Z#0-9]+;/g,' ').replace(/\s+/g,' ').trim();}
 
 function toast(title,body,btns,ms){
   if(ms===undefined)ms=5000;
@@ -661,31 +722,31 @@ function makeCells(board){
     {id:25,name:b.stations[2],   type:'station', icon:'&#128641;',price:300,rent:50},
     {id:26,name:b.orange[0],     type:'property',color:'orange',  price:280,rent:28},
     {id:27,name:b.orange[1],     type:'property',color:'orange',  price:290,rent:29},
-    {id:28,name:'GO TO JAIL',    type:'corner',  icon:'&#128110;',price:0,  rent:0},
+    {id:28,name:'Luxury Tax',    type:'tax',     icon:'&#128142;',price:0,  rent:150},
     {id:29,name:b.orange[2],     type:'property',color:'orange',  price:300,rent:30},
-    {id:30,name:b.brown[0],      type:'property',color:'brown',   price:260,rent:26},
-    {id:31,name:'Public Works 2',type:'public',  icon:'&#127959;',price:250,rent:30},
-    {id:32,name:b.brown[1],      type:'property',color:'brown',   price:270,rent:27},
-    {id:33,name:b.brown[2],      type:'property',color:'brown',   price:280,rent:28},
-    {id:34,name:b.stations[3],   type:'station', icon:'&#9992;',  price:300,rent:50},
-    {id:35,name:b.white[0],      type:'property',color:'white',   price:240,rent:24},
-    {id:36,name:'Chance',        type:'random',  icon:'&#10067;', price:0,  rent:0},
-    {id:37,name:b.purple[0],     type:'property',color:'purple',  price:350,rent:35},
-    {id:38,name:'Public Works 3',type:'public',  icon:'&#127795;',price:200,rent:25},
-    {id:39,name:'SALARY +200',   type:'salary',  icon:'&#128176;',price:0,  rent:0},
-    {id:40,name:'Luxury Tax',    type:'tax',     icon:'&#128142;',price:0,  rent:150}
+    {id:30,name:'GO TO JAIL',    type:'corner',  icon:'&#128110;',price:0,  rent:0},
+    {id:31,name:b.brown[0],      type:'property',color:'brown',   price:260,rent:26},
+    {id:32,name:'Public Works 2',type:'public',  icon:'&#127959;',price:250,rent:30},
+    {id:33,name:b.brown[1],      type:'property',color:'brown',   price:270,rent:27},
+    {id:34,name:b.brown[2],      type:'property',color:'brown',   price:280,rent:28},
+    {id:35,name:b.stations[3],   type:'station', icon:'&#9992;',  price:300,rent:50},
+    {id:36,name:b.white[0],      type:'property',color:'white',   price:240,rent:24},
+    {id:37,name:'Chance',        type:'random',  icon:'&#10067;', price:0,  rent:0},
+    {id:38,name:b.purple[0],     type:'property',color:'purple',  price:350,rent:35},
+    {id:39,name:'Public Works 3',type:'public',  icon:'&#127795;',price:200,rent:25}
   ];
 }
 
 function cellPos(){
-  var p={};var i;
-  for(i=0;i<=9;i++){p[i]={col:String(i+1),row:'10'};}
-  p[10]={col:'10',row:'10'};
-  for(i=11;i<=19;i++){p[i]={col:'10',row:String(10-(i-10))};}
-  for(i=20;i<=28;i++){p[i]={col:String(10-(i-19)),row:'1'};}
-  for(i=29;i<=36;i++){p[i]={col:'1',row:String(i-27)};}
-  p[37]={col:'6',row:'10'};p[38]={col:'7',row:'10'};
-  p[39]={col:'8',row:'10'};p[40]={col:'9',row:'10'};
+  var p={},i;
+  p[0]={col:'11',row:'11'};
+  for(i=1;i<=9;i++){p[i]={col:String(11-i),row:'11'};}
+  p[10]={col:'1',row:'11'};
+  for(i=11;i<=19;i++){p[i]={col:'1',row:String(11-(i-10))};}
+  p[20]={col:'1',row:'1'};
+  for(i=21;i<=29;i++){p[i]={col:String(1+(i-20)),row:'1'};}
+  p[30]={col:'11',row:'1'};
+  for(i=31;i<=39;i++){p[i]={col:'11',row:String(1+(i-30))};}
   return p;
 }
 
@@ -739,7 +800,6 @@ G('btn-do-create').addEventListener('click',async function(){
   try{
     await fSet('games/'+gid,gdata);
     closeM('modal-create');load(false);SND.play('create');
-    startInactiveTimer(gid);
     enterWaiting(gid,myId,gdata);
   }catch(err){
     load(false);console.error('Create error:',err);
@@ -747,24 +807,150 @@ G('btn-do-create').addEventListener('click',async function(){
   }
 });
 
-// ── INACTIVE TIMER ────────────────────────────────────────────
-function startInactiveTimer(gid){
-  if(inactiveTimer)clearTimeout(inactiveTimer);
-  inactiveTimer=setTimeout(async function(){
-    try{
-      var s=await fGet('games/'+gid+'/lastActivity');
-      var last=s.val()||0;
-      if(Date.now()-last>=INACTIVE_TIMEOUT){
-        await fDel('games/'+gid);
-        toast('Game Ended','Game was inactive for 2 minutes and has been terminated.',null,6000);
-        showScreen('screen-home');
-      }
-    }catch(e){}
-  },INACTIVE_TIMEOUT);
-}
-
+// ── PRESENCE, HEARTBEAT AND ROOM CLEANUP ─────────────────────
 function touchActivity(){
   if(myGid)fUpd('games/'+myGid,{lastActivity:Date.now()});
+}
+
+function registerPresence(){
+  if(!myGid||!myId)return;
+  try{R('games/'+myGid+'/presence/'+myId).onDisconnect().remove();}catch(e){}
+}
+
+function heartbeatTick(){
+  if(!myGid||!myId)return;
+  if(document.visibilityState==='hidden')return;
+  fSet('games/'+myGid+'/presence/'+myId,{at:Date.now(),name:myName});
+}
+
+function startHeartbeat(){
+  stopHeartbeat();
+  if(!myGid||!myId)return;
+  registerPresence();
+  heartbeatTick();
+  hbTimer=setInterval(heartbeatTick,HEARTBEAT_MS);
+}
+
+function stopHeartbeat(){
+  if(hbTimer){clearInterval(hbTimer);hbTimer=null;}
+}
+
+function clearPresence(){
+  if(!myGid||!myId)return;
+  try{fDel('games/'+myGid+'/presence/'+myId);}catch(e){}
+}
+
+// One minute of quiet starts a five minute countdown. Activity of any kind
+// resets it. A room someone saved with S is never closed automatically.
+function roomIsClosable(game,now){
+  if(!game)return false;
+  if(game.saved)return false;
+  var base=game.lastActivity||game.createdAt||0;
+  return now>=base+IDLE_BEFORE_COUNTDOWN_MS+CLOSE_COUNTDOWN_MS;
+}
+
+function closeDeadline(game){
+  var base=(game&&(game.lastActivity||game.createdAt))||0;
+  return base+IDLE_BEFORE_COUNTDOWN_MS+CLOSE_COUNTDOWN_MS;
+}
+
+function fmtLeft(ms){
+  var s=Math.max(0,Math.round(ms/1000));
+  var m=Math.floor(s/60),r=s%60,out=[];
+  if(m>0)out.push(m+(m===1?' minute':' minutes'));
+  if(r>0||m===0)out.push(r+(r===1?' second':' seconds'));
+  return out.join(' ');
+}
+
+var closeTimer=null,closeActive=false,closeAnnounced={};
+
+function startCloseWatch(){
+  stopCloseWatch();
+  if(!myGid)return;
+  closeTimer=setInterval(closeTick,1000);
+}
+
+function stopCloseWatch(){
+  if(closeTimer){clearInterval(closeTimer);closeTimer=null;}
+  closeActive=false;closeAnnounced={};
+}
+
+function closeTick(){
+  if(!myGid||!gs)return;
+  if(gs.saved){closeActive=false;closeAnnounced={};return;}
+  if(document.visibilityState==='hidden')return;
+  var sg=G('screen-game'),sw=G('screen-waiting');
+  var onScreen=(sg&&sg.classList.contains('active'))||(sw&&sw.classList.contains('active'));
+  if(!onScreen)return;
+  var now=Date.now();
+  var base=gs.lastActivity||gs.createdAt||0;
+  if(now-base<IDLE_BEFORE_COUNTDOWN_MS){
+    if(closeActive){closeActive=false;closeAnnounced={};announce('Room close cancelled. Nothing more will happen unless it goes quiet again.');}
+    return;
+  }
+  if(!closeActive){closeActive=true;closeAnnounced={};}
+  var left=closeDeadline(gs)-now;
+  if(left<=0){
+    stopCloseWatch();
+    closeRoomIfIdle(myGid);
+    return;
+  }
+  for(var i=0;i<CLOSE_THRESHOLDS.length;i++){
+    var th=CLOSE_THRESHOLDS[i];
+    if(left<=th*1000&&!closeAnnounced[th]){
+      closeAnnounced[th]=true;
+      announce('Your room closes in '+fmtLeft(left)+' if nothing happens.');
+      break;
+    }
+  }
+}
+
+// Deletion goes through a transaction so two clients sweeping at the same
+// moment cannot delete twice, and a room that someone just re-entered (its
+// presence or lastActivity changed) fails the check on the retry and stays.
+function closeRoomIfIdle(gid){
+  return new Promise(function(resolve){
+    try{
+      R('games/'+gid).transaction(function(cur){
+        if(!cur)return;
+        if(!roomIsClosable(cur,Date.now()))return;
+        return null;
+      },function(err,committed){
+        if(err){resolve(false);return;}
+        if(committed)onRoomDeleted(gid);
+        resolve(!!committed);
+      });
+    }catch(e){resolve(false);}
+  });
+}
+
+function onRoomDeleted(gid){
+  if(gid===myGid&&!winShown){
+    stopWaiting();stopHeartbeat();stopCloseWatch();
+    if(gL){fOff('games/'+gL);gL=null;}
+    myGid=null;myId=null;isHost=false;gs=null;
+    showScreen('screen-home');
+    toast('Room closed','This room was closed because nothing happened for six minutes.',null,7000);
+    announceAlert('Room closed. Nothing happened for six minutes, so it was deleted. You are back on the home screen.');
+  }
+}
+
+var sweeping=false;
+async function sweepRooms(){
+  if(sweeping)return;
+  sweeping=true;
+  try{
+    var snap=await fGet('games');
+    var all=snap.val()||{};
+    var now=Date.now();
+    var ids=Object.keys(all);
+    for(var i=0;i<ids.length;i++){
+      var g=all[ids[i]];
+      if(!g||ids[i]===myGid)continue;
+      if(roomIsClosable(g,now))await closeRoomIfIdle(ids[i]);
+    }
+  }catch(e){}
+  sweeping=false;
 }
 
 // ── RESTORE GAME ──────────────────────────────────────────────
@@ -812,13 +998,12 @@ async function loadLobby(){
   try{
     var snap=await fGet('games');
     var all=snap.val()||{};
-    // Auto-cleanup inactive games older than 2min
     var now=Date.now();
     var open=Object.values(all).filter(function(g){
       if(!g||g.status==='ended')return false;
-      var age=now-(g.lastActivity||g.createdAt||0);
-      return age<INACTIVE_TIMEOUT;
+      return !roomIsClosable(g,now);
     });
+    sweepRooms();
     if(!open.length){
       list.innerHTML='<div class="empty-lobby"><div style="font-size:2rem;margin-bottom:10px">&#127922;</div>No games available right now.<br><span style="font-size:.86rem;display:block;margin-top:6px">Please create one otherwise check back later!</span></div>';
       return;
@@ -827,16 +1012,17 @@ async function loadLobby(){
     open.forEach(function(g){
       var pc=g.players?Object.keys(g.players).length:0;
       var hn=g.players&&g.hostId&&g.players[g.hostId]?g.players[g.hostId].name:'?';
-      var card=document.createElement('div');
-      card.className='g-card';card.setAttribute('role','listitem');card.setAttribute('tabindex','0');
-      card.setAttribute('aria-label',g.boardName+' game by '+hn+', '+pc+' player(s)');
+      var card=document.createElement('button');
+      card.type='button';
+      card.className='g-card';
+      card.setAttribute('aria-label',g.boardName+' game by '+hn+', '+pc+' player'+(pc!==1?'s':'')+'. Request to join.');
       card.innerHTML='<div class="gc-name">'+esc(g.boardName)+' Board</div>'
         +'<div class="gc-host">Host: <strong>'+esc(hn)+'</strong></div>'
         +'<div class="gc-players">&#128101; '+pc+' player'+(pc!==1?'s':'')+' waiting</div>'
         +'<div class="gc-board">&#128205; '+esc(g.boardName||'India')+'</div>';
       card.onclick=function(){openJoinModal(g);};
-      card.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openJoinModal(g);}};
-      list.appendChild(card);
+      var li=document.createElement('div');li.setAttribute('role','listitem');li.appendChild(card);
+      list.appendChild(li);
     });
   }catch(err){
     list.innerHTML='<div class="empty-lobby">Could not load games. Check Firebase connection.</div>';
@@ -920,6 +1106,7 @@ G('btn-do-join').addEventListener('click',async function(){
 // ── WAITING ROOM ──────────────────────────────────────────────
 function enterWaiting(gid,pid,gdata){
   showScreen('screen-waiting');
+  startHeartbeat();touchActivity();startCloseWatch();
   G('wr-board').textContent=gdata.boardName;
   G('wr-code').textContent=gid.substr(0,8).toUpperCase();
   G('wr-pass-val').textContent=gdata.hostPass||'-';
@@ -928,7 +1115,8 @@ function enterWaiting(gid,pid,gdata){
   sb.disabled=true;sb.textContent='Need 1 more player...';
   stopWaiting();
   fOn('games/'+gid,function(snap){
-    var gd=snap.val();if(!gd)return;
+    var gd=snap.val();
+    if(!gd){onRoomDeleted(gid);return;}
     gs=gd;
     G('wr-board').textContent=gd.boardName;
     updateWaitingUI(gd,pid);
@@ -1000,7 +1188,7 @@ G('btn-start-game').addEventListener('click',async function(){
 });
 
 G('btn-leave-wr').addEventListener('click',async function(){
-  stopWaiting();
+  stopWaiting();stopHeartbeat();stopCloseWatch();clearPresence();
   if(myGid&&myId){
     try{await fDel('games/'+myGid+'/players/'+myId);}catch(e){}
     if(isHost){try{await fDel('games/'+myGid);}catch(e){}}
@@ -1012,13 +1200,16 @@ G('btn-leave-wr').addEventListener('click',async function(){
 // ── GAME ──────────────────────────────────────────────────────
 function enterGame(gid,pid,gdata){
   showScreen('screen-game');
+  startHeartbeat();touchActivity();startCloseWatch();
+  chatSeen={};boardBuilt=false;winShown=false;lastMoney=null;
   G('side-gname').textContent=gdata.boardName+' Board';
   G('side-bname').textContent='Host Password: '+(gdata.hostPass||'-');
   renderBoard(gdata);updateGameUI(gdata,pid);renderChat(gdata);
   if(gL)fOff('games/'+gL);
   gL=gid;
   fOn('games/'+gid,function(snap){
-    var gd=snap.val();if(!gd)return;
+    var gd=snap.val();
+    if(!gd){onRoomDeleted(gid);return;}
     var oldTurn=gs?gs.currentTurn:null;
     gs=gd;
     renderBoard(gd);updateGameUI(gd,pid);renderChat(gd);
@@ -1027,20 +1218,11 @@ function enterGame(gid,pid,gdata){
       var cur=gd.players&&gd.players[gd.currentTurn];
       if(cur){
         if(gd.currentTurn===pid){
-          announce('Your turn! Roll the dice.');
-          focusEl('btn-roll');
+          announce('Your turn. Press the Roll Dice button when you are ready.');
         }else{
           announce('It is '+cur.name+' turn.');
         }
       }
-    }
-    // Check for player leaving
-    if(gd.players){
-      Object.values(gd.players).forEach(function(p){
-        if(p&&p.bankrupt&&p.id!==pid){
-          // already announced via sysMsg
-        }
-      });
     }
     if(gd.status==='ended'&&gd.winnerId){
       var w=gd.players&&gd.players[gd.winnerId];
@@ -1054,61 +1236,141 @@ function enterGame(gid,pid,gdata){
   });
 }
 
-function renderBoard(gd){
+var boardBuilt=false,cellEls=[],boardRows=[],focusIdx=0,boardMap={},lastMoney=null;
+
+function buildBoard(){
   var board=G('game-board');board.innerHTML='';
-  var center=document.createElement('div');center.className='b-center';
-  center.style.cssText='grid-column:2/10;grid-row:2/10;';
-  center.innerHTML='<div class="b-flag" aria-hidden="true">&#127470;&#127475;</div><div class="b-title">Indic Monopoly</div><div class="b-sub">India\'s Own Board Game</div>';
-  board.appendChild(center);
+  cellEls=[];boardMap={};boardRows=[];
   var pos=cellPos();
-  var props=(gd&&gd.properties)?gd.properties:{};
-  var plys=(gd&&gd.players)?Object.values(gd.players).filter(Boolean):[];
+  for(var r=1;r<=11;r++){
+    var row=document.createElement('div');
+    row.className='b-row';row.setAttribute('role','row');row.setAttribute('aria-rowindex',String(r));
+    board.appendChild(row);boardRows[r]=row;
+  }
   cells.forEach(function(cell,idx){
     var p=pos[idx];if(!p)return;
     var el=document.createElement('div');
     el.className='cell'+(cell.type==='corner'?' corner-cell':'')+((cell.type==='property'||cell.type==='station'||cell.type==='public')?' can-click':'');
     el.style.cssText='grid-column:'+p.col+';grid-row:'+p.row+';';
-    el.setAttribute('role','gridcell');el.setAttribute('tabindex','0');
-    el.setAttribute('aria-label',cell.name+(cell.price?', RS'+cell.price:'')+(cell.rent&&cell.type!=='salary'?', Rent RS'+cell.rent:''));
-    if(cell.type==='property'||cell.type==='station'){
+    el.setAttribute('role','gridcell');
+    el.setAttribute('aria-rowindex',p.row);el.setAttribute('aria-colindex',p.col);
+    el.setAttribute('data-idx',String(idx));
+    el.setAttribute('tabindex',idx===0?'0':'-1');
+    if(cell.type==='property'||cell.type==='station'||cell.type==='public'){
       var bar=document.createElement('div');bar.className='c-bar';
       bar.style.background=COLORS[cell.color]||COLORS.station;
       bar.setAttribute('aria-hidden','true');el.appendChild(bar);
     }
-    var prop=props[idx];
-    if(prop){
-      var ow=gd.players&&gd.players[prop.ownerId];
-      if(ow){var dot=document.createElement('div');dot.className='o-dot';dot.style.background=ow.color;dot.title='Owned by '+ow.name;el.appendChild(dot);}
-    }
+    var dot=document.createElement('div');dot.className='o-dot';dot.style.display='none';
+    dot.setAttribute('aria-hidden','true');el.appendChild(dot);
     if(cell.icon){var ic=document.createElement('div');ic.className='c-icon';ic.setAttribute('aria-hidden','true');ic.innerHTML=cell.icon;el.appendChild(ic);}
     var nm=document.createElement('div');nm.className='c-name';nm.setAttribute('aria-hidden','true');nm.textContent=cell.name;el.appendChild(nm);
     if(cell.price>0){var pr=document.createElement('div');pr.className='c-price';pr.setAttribute('aria-hidden','true');pr.textContent='RS'+cell.price;el.appendChild(pr);}
-    var here=plys.filter(function(p2){return p2.position===idx&&!p2.bankrupt;});
-    if(here.length){
-      var tc=document.createElement('div');tc.className='tok-wrap';tc.setAttribute('aria-hidden','true');
-      here.forEach(function(p2){var tok=document.createElement('div');tok.className='tok';tok.style.background=p2.color;tok.textContent=p2.name[0].toUpperCase();tc.appendChild(tok);});
-      el.appendChild(tc);
+    var tc=document.createElement('div');tc.className='tok-wrap';tc.setAttribute('aria-hidden','true');el.appendChild(tc);
+    el.addEventListener('focus',function(){setRoving(idx);});
+    el.addEventListener('click',function(){cellActivate(idx);});
+    el.addEventListener('keydown',function(e){cellKey(e,idx);});
+    boardMap[p.col+','+p.row]=idx;
+    cellEls[idx]=el;
+    (boardRows[Number(p.row)]||board).appendChild(el);
+  });
+  var center=document.createElement('div');center.className='b-center';center.setAttribute('aria-hidden','true');
+  center.innerHTML='<div class="b-flag">&#127470;&#127475;</div><div class="b-title">Indic Monopoly</div><div class="b-sub">India\'s Own Board Game</div>';
+  board.appendChild(center);
+  boardBuilt=true;
+}
+
+function setRoving(idx){
+  focusIdx=idx;
+  cellEls.forEach(function(el,i){if(el)el.setAttribute('tabindex',i===idx?'0':'-1');});
+}
+function moveFocus(dir){
+  var el=cellEls[focusIdx];if(!el)return;
+  var c=Number(el.getAttribute('aria-colindex')),r=Number(el.getAttribute('aria-rowindex'));
+  var nc=c,nr=r;
+  if(dir==='left')nc=c-1;else if(dir==='right')nc=c+1;else if(dir==='up')nr=r-1;else if(dir==='down')nr=r+1;
+  var t=boardMap[nc+','+nr];
+  if(t===undefined||!cellEls[t])return;
+  setRoving(t);cellEls[t].focus();
+}
+function cellKey(e,idx){
+  var k=e.key;
+  if(k==='ArrowLeft'||k==='ArrowRight'||k==='ArrowUp'||k==='ArrowDown'){
+    e.preventDefault();moveFocus(k.replace('Arrow','').toLowerCase());return;
+  }
+  if(k==='Home'){e.preventDefault();setRoving(0);cellEls[0].focus();return;}
+  if(k==='End'){e.preventDefault();var last=cells.length-1;setRoving(last);cellEls[last].focus();return;}
+  if(k==='Enter'||k===' '||k==='Spacebar'){e.preventDefault();cellActivate(idx);}
+}
+function cellActivate(idx){
+  var cell=cells[idx];if(!cell)return;
+  if(cell.type==='property'||cell.type==='station'||cell.type==='public'){
+    viewProp(idx,gs);
+  }else{
+    announce(cellEls[idx]?cellEls[idx].getAttribute('aria-label'):cell.name);
+  }
+}
+function cellLabel(cell,gd,idx){
+  var parts=[cell.name];
+  if(cell.type==='property')parts.push((cell.color||'')+' group property');
+  else if(cell.type==='station')parts.push('station');
+  else if(cell.type==='public')parts.push('public works');
+  else if(cell.type==='tax')parts.push('tax square');
+  else if(cell.type==='random')parts.push('random event square');
+  else if(cell.type==='corner')parts.push('corner square');
+  if(cell.price>0)parts.push('price '+cell.price+' rupees');
+  if(cell.rent>0&&cell.type!=='salary')parts.push((cell.type==='tax'?'tax ':'rent ')+cell.rent+' rupees');
+  var prop=gd&&gd.properties&&gd.properties[idx];
+  if(prop){
+    var ow=gd.players&&gd.players[prop.ownerId];
+    parts.push('owned by '+(ow?ow.name:(prop.ownerName||'another player')));
+    parts.push('current rent '+(prop.currentRent||cell.rent)+' rupees');
+  }else if(cell.price>0){parts.push('not owned');}
+  var here=[];
+  if(gd&&gd.players)Object.keys(gd.players).forEach(function(k){var p=gd.players[k];if(p&&!p.bankrupt&&p.position===idx)here.push(p.name+(p.id===myId?' (you)':''));});
+  if(here.length)parts.push('players here: '+here.join(', '));
+  return parts.join(', ');
+}
+function updateBoard(gd){
+  if(!boardBuilt)buildBoard();
+  var plys=[];if(gd&&gd.players)Object.keys(gd.players).forEach(function(k){if(gd.players[k])plys.push(gd.players[k]);});
+  cells.forEach(function(cell,idx){
+    var el=cellEls[idx];if(!el)return;
+    el.setAttribute('aria-label',cellLabel(cell,gd,idx));
+    var prop=gd&&gd.properties&&gd.properties[idx];
+    var dot=el.querySelector('.o-dot');
+    if(dot){
+      if(prop){
+        var ow=gd.players&&gd.players[prop.ownerId];
+        dot.style.display='flex';dot.style.background=ow?ow.color:'#888';
+        dot.textContent=String(ow?ow.name:(prop.ownerName||'?')).charAt(0).toUpperCase();
+      }else{dot.style.display='none';dot.textContent='';}
     }
-    if(cell.type==='property'||cell.type==='station'||cell.type==='public'){
-      el.onclick=function(){viewProp(idx,gd);};
-      el.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();viewProp(idx,gd);}};
+    var tc=el.querySelector('.tok-wrap');
+    if(tc){
+      var here=plys.filter(function(p){return p.position===idx&&!p.bankrupt;});
+      var sig=here.map(function(p){return p.id;}).join('|');
+      if(tc.getAttribute('data-sig')!==sig){
+        tc.setAttribute('data-sig',sig);tc.innerHTML='';
+        here.forEach(function(p){var tok=document.createElement('div');tok.className='tok';tok.style.background=p.color;tok.textContent=String(p.name||'?').charAt(0).toUpperCase();tc.appendChild(tok);});
+      }
     }
-    board.appendChild(el);
   });
 }
+function renderBoard(gd){updateBoard(gd);}
 
 function updateGameUI(gd,pid){
   if(!gd||!gd.players)return;
-  var order=gd.playerOrder||Object.keys(gd.players);
+  var order=(gd.playerOrder&&gd.playerOrder.length)?gd.playerOrder:Object.keys(gd.players);
   var plys=order.map(function(id){return gd.players[id];}).filter(Boolean);
   var strip=G('pstrip');strip.innerHTML='';
   plys.forEach(function(p){
     var row=document.createElement('div');
     row.className='p-row'+(p.id===gd.currentTurn?' my-turn':'');
     row.setAttribute('role','listitem');
-    row.setAttribute('aria-label',p.name+': RS'+p.money+(p.bankrupt?' Bankrupt':'')+(p.id===gd.currentTurn?' current turn':''));
-    row.innerHTML='<div class="p-av2" style="background:'+p.color+'" aria-hidden="true">'+p.name[0].toUpperCase()+'</div>'
-      +'<div class="p-name'+(p.bankrupt?' p-out':'')+'">'+esc(p.name)+(p.id===pid?' &#128100;':'')+'</div>'
+    row.setAttribute('aria-label',p.name+': '+(p.bankrupt?'bankrupt':p.money+' rupees')+(p.id===gd.currentTurn?', current turn':''));
+    row.innerHTML='<div class="p-av2" style="background:'+p.color+'" aria-hidden="true">'+String(p.name||'?').charAt(0).toUpperCase()+'</div>'
+      +'<div class="p-name'+(p.bankrupt?' p-out':'')+'">'+esc(p.name)+(p.id===pid?' (you)':'')+'</div>'
       +'<div class="p-money'+(p.bankrupt?' p-out':'')+'">RS'+p.money+'</div>';
     strip.appendChild(row);
   });
@@ -1116,54 +1378,75 @@ function updateGameUI(gd,pid){
   if(cur){
     var mine=gd.currentTurn===pid;
     myTurn=mine;
-    G('turn-bar').innerHTML=mine?'<strong>&#127922; Your Turn! Roll the dice!</strong>':'&#127922; '+esc(cur.name)+' is playing...';
-    var rb=G('btn-roll');rb.disabled=!mine;
-    rb.style.opacity=mine?'1':'0.4';
-    rb.style.display=mine?'block':'none';
-    rb.textContent=mine?'&#127922; Roll Dice — Your Turn!':'&#127922; Roll Dice';
+    var tb=G('turn-bar');
+    var text=mine?'Your turn. Roll the dice.':(cur.name+' is playing.');
+    if(tb.textContent!==text)tb.textContent=text;
+    var rb=G('btn-roll');
+    rb.setAttribute('aria-disabled',(mine&&!rolling)?'false':'true');
+    rb.textContent=mine?'Roll Dice (your turn)':'Roll Dice';
+  }
+  var me=gd.players[pid];
+  if(me&&typeof me.money==='number'){
+    if(lastMoney!==null&&me.money!==lastMoney)announce('Your money is now '+me.money+' rupees.');
+    lastMoney=me.money;
   }
 }
 
 // ── ROLL ──────────────────────────────────────────────────────
+var rolling=false;
 G('btn-roll').addEventListener('click',async function(){
+  if(rolling)return;
+  if(G('btn-roll').getAttribute('aria-disabled')==='true')return;
   if(!myTurn||!myGid||!myId)return;
   var gd=gs;if(!gd||gd.currentTurn!==myId)return;
   var player=gd.players[myId];if(!player||player.bankrupt)return;
-  G('btn-roll').disabled=true;myTurn=false;
+  rolling=true;
+  G('btn-roll').setAttribute('aria-disabled','true');myTurn=false;
   touchActivity();
-  var d1=rnd(1,6),d2=rnd(1,6);
+  var d1=rnd(1,6),d2=rnd(1,6),tot=d1+d2;
   SND.play('dice');
   G('die1').classList.add('spin');G('die2').classList.add('spin');
   setTimeout(function(){G('die1').classList.remove('spin');G('die2').classList.remove('spin');},600);
   var DICE=['','&#9856;','&#9857;','&#9858;','&#9859;','&#9860;','&#9861;'];
   G('die1').innerHTML=DICE[d1];G('die2').innerHTML=DICE[d2];
-  G('dice-result').textContent='Rolled: '+d1+' + '+d2+' = '+(d1+d2);
+  G('die1').setAttribute('aria-label','First die, '+d1);
+  G('die2').setAttribute('aria-label','Second die, '+d2);
+  G('dice-result').textContent='Rolled '+d1+' + '+d2+' = '+tot;
   var old=player.position||0;
-  var pos=(old+d1+d2)%41;
+  var pos=(old+tot)%BOARD_SIZE;
   var money=player.money;
-  if(pos<old){money+=SALARY;SND.play('salary');sysMsg(player.name+' collected salary RS'+SALARY+'!');}
-  if(pos===39){money+=SALARY;SND.play('salary');sysMsg(player.name+' landed on Salary! +RS'+SALARY);}
-  if(pos===GO_JAIL){pos=JAIL;sysMsg(player.name+' went to Jail!');}
+  var extra='';
+  if(pos<old){
+    money+=SALARY;extra+='You passed START and collected '+SALARY+' rupees. ';
+    SND.play('salary');sysMsg(player.name+' passed START and collected salary RS'+SALARY+'!');
+  }
+  if(pos===GO_JAIL){
+    pos=JAIL;extra+='GO TO JAIL. You are sent to jail. ';
+    sysMsg(player.name+' landed on GO TO JAIL and was sent to jail!');
+  }
   var cell=cells[pos];
-  G('dice-moved').textContent='-> '+cell.name;
+  G('dice-moved').textContent='Now on '+cell.name;
+  announce('You rolled '+d1+' and '+d2+', total '+tot+'. '+extra+'You are now on '+cell.name+'.');
   await fUpd('games/'+myGid+'/players/'+myId,{position:pos,money:money,turns:(player.turns||0)+1});
   var freshSnap=await fGet('games/'+myGid);
   var freshGd=freshSnap.val();if(freshGd)gs=freshGd;
   var freshMe=Object.assign({},freshGd?freshGd.players[myId]:player,{position:pos,money:money});
   await landOn(pos,cell,freshGd||gd,freshMe);
+  rolling=false;
 });
 
 async function landOn(pos,cell,gd,player){
   if(cell.type==='salary'){await nextTurn(gd);}
   else if(cell.type==='tax'){
-    SND.play('tax');var after=player.money-cell.rent;
+    SND.play('tax');var after=Math.max(0,player.money-cell.rent);
     await fUpd('games/'+myGid+'/players/'+myId,{money:after});
-    showInfo('Tax Collected!',cell.name+' - You paid RS'+cell.rent+' tax!','-RS'+cell.rent,'loss');
-    await waitInfo();if(after<=0){await goBankrupt();}else{await nextTurn(gd);}
+    showInfo('&#128184;','Tax Collected!',cell.name+' - You paid RS'+cell.rent+' tax!','-RS'+cell.rent,'loss');
+    await waitInfo();
+    if(after<=0){await goBankrupt();}else{await nextTurn(gd);}
   }else if(cell.type==='random'){await doEvent(gd,player);}
   else if(cell.type==='station'){SND.play('airport');await doProp(pos,cell,gd,player);}
   else if(cell.type==='property'||cell.type==='public'){await doProp(pos,cell,gd,player);}
-  else if(cell.type==='corner'){if(pos===JAIL)sysMsg(player.name+' is Just Visiting Jail!');await nextTurn(gd);}
+  else if(cell.type==='corner'){if(pos===JAIL)sysMsg(player.name+' is just visiting jail.');await nextTurn(gd);}
   else{await nextTurn(gd);}
 }
 
@@ -1171,8 +1454,8 @@ async function doProp(pos,cell,gd,player){
   var ps=await fGet('games/'+myGid+'/properties/'+pos);
   var prop=ps.val();
   if(!prop){
-    // Announce property info
     sysMsg(myName+' landed on '+cell.name+' (RS'+cell.price+')');
+    announce(cell.name+'. Price '+cell.price+' rupees, rent '+cell.rent+' rupees. Do you want to buy it?');
     await new Promise(function(resolve){
       var col=COLORS[cell.color]||COLORS.station||COLORS.public_||'#555';
       G('prop-cbar').style.background=col;
@@ -1183,38 +1466,47 @@ async function doProp(pos,cell,gd,player){
         +'<div class="p-stat"><span class="lbl">Your Cash</span><span>RS'+player.money+'</span></div>';
       G('prop-owner').innerHTML='<div class="p-owner-msg"><strong>'+esc(cell.name)+'</strong> - Current price RS'+cell.price+', Rent RS'+cell.rent+'. Do you want to buy?</div>';
       var acts=G('prop-acts');acts.innerHTML='';
+      var done=false;
       var canBuy=player.money>=cell.price;
       var skip=document.createElement('button');skip.className='btn-s';skip.textContent='Skip';
-      skip.onclick=function(){closeM('modal-prop');resolve();};
+      skip.onclick=function(){if(done)return;done=true;closeM('modal-prop');announce('You skipped buying '+cell.name+'.');resolve();};
       var buy=document.createElement('button');buy.className='btn-p';
-      buy.textContent=canBuy?'Buy RS'+cell.price:"Can't Afford";buy.disabled=!canBuy;
+      buy.textContent=canBuy?'Buy for RS'+cell.price:'Not enough money';
+      buy.setAttribute('aria-disabled',canBuy?'false':'true');
       buy.onclick=async function(){
-        closeM('modal-prop');SND.play('prop');
-        await fUpd('games/'+myGid+'/players/'+myId,{money:player.money-cell.price});
+        if(done||!canBuy)return;done=true;
+        closeM('modal-prop');SND.play('prop');touchActivity();
+        var cs=await fGet('games/'+myGid+'/players/'+myId+'/money');
+        var curMoney=cs.val();if(typeof curMoney!=='number')curMoney=player.money;
+        if(curMoney<cell.price){announce('Not enough money to buy '+cell.name+'.');resolve();return;}
+        await fUpd('games/'+myGid+'/players/'+myId,{money:curMoney-cell.price});
         await fSet('games/'+myGid+'/properties/'+pos,{pos:pos,ownerId:myId,ownerName:myName,price:cell.price,currentRent:cell.rent,boughtAt:Date.now()});
-        var op=(await fGet('games/'+myGid+'/players/'+myId+'/properties')).val()||[];
-        await fSet('games/'+myGid+'/players/'+myId+'/properties',[].concat(op,[pos]));
+        var op=toArr((await fGet('games/'+myGid+'/players/'+myId+'/properties')).val());
+        if(op.indexOf(pos)<0)op.push(pos);
+        await fSet('games/'+myGid+'/players/'+myId+'/properties',op);
         sysMsg('&#127968; '+myName+' bought '+cell.name+' for RS'+cell.price+'!');
+        announce('You bought '+cell.name+' for '+cell.price+' rupees.');
         resolve();
       };
       acts.appendChild(skip);acts.appendChild(buy);
       openM('modal-prop');
-      // Focus buy button if can afford
-      if(canBuy)setTimeout(function(){buy.focus();},80);else setTimeout(function(){skip.focus();},80);
+      setTimeout(function(){(canBuy?buy:skip).focus();},80);
     });
     var fg=(await fGet('games/'+myGid)).val();if(fg)gs=fg;
     await nextTurn(gs||gd);
   }else if(prop.ownerId===myId){
-    showInfo('Your Property!',cell.name+' is yours! Looking great!','','');
+    announce('You landed on your own property, '+cell.name+'.');
+    showInfo('&#127968;','Your Property!',cell.name+' is yours. Nothing to pay.','','');
     await waitInfo();await nextTurn(gd);
   }else{
     var os=await fGet('games/'+myGid+'/players/'+prop.ownerId);
-    var owner=os.val();if(!owner||owner.bankrupt){await nextTurn(gd);return;}
+    var owner=os.val();
+    if(!owner||owner.bankrupt){announce(cell.name+' is owned by a player who is out of the game. No rent.');await nextTurn(gd);return;}
     var rent=prop.currentRent||cell.rent;
     if(cell.type==='property'){
       var cc=cells.filter(function(c){return c.type==='property'&&c.color===cell.color;});
       var ps2=(await fGet('games/'+myGid+'/properties')).val()||{};
-      var allOwned=cc.every(function(c){return ps2[c.id]&&ps2[c.id].ownerId===prop.ownerId;});
+      var allOwned=cc.length>1&&cc.every(function(c){return ps2[c.id]&&ps2[c.id].ownerId===prop.ownerId;});
       if(allOwned)rent=Math.floor(rent*1.2);
     }
     if(cell.type==='station'){SND.play('railway');}else{SND.play('pay_r');}
@@ -1224,7 +1516,7 @@ async function doProp(pos,cell,gd,player){
       await fUpd('games/'+myGid+'/players/'+myId,{money:player.money-rent});
       await fUpd('games/'+myGid+'/players/'+prop.ownerId,{money:owner.money+rent});
       await fUpd('games/'+myGid+'/properties/'+pos,{currentRent:Math.floor(rent*1.05)});
-      showInfo('Wow Beautiful Property!','Wow this property is very beautiful! This property is owned by <strong>'+esc(owner.name)+'</strong>. You pay RS'+rent+' to this user.','-RS'+rent,'loss');
+      showInfo('&#128176;','Rent Paid!','This property belongs to <strong>'+esc(owner.name)+'</strong>. You paid RS'+rent+' rent.','-RS'+rent,'loss');
       await waitInfo();await nextTurn(gd);
     }
   }
@@ -1238,50 +1530,58 @@ async function doEvent(gd,player){
     var pids=Object.keys(all);
     for(var i=0;i<pids.length;i++){
       var pid=pids[i];var p=all[pid];
-      if(pid!==myId&&!p.bankrupt&&p.money>=10){total+=10;await fUpd('games/'+myGid+'/players/'+pid,{money:p.money-10});}
+      if(pid!==myId&&p&&!p.bankrupt&&p.money>=10){total+=10;await fUpd('games/'+myGid+'/players/'+pid,{money:p.money-10});}
     }
     amount=total;
     await fUpd('games/'+myGid+'/players/'+myId,{money:player.money+total});
   }else{
     await fUpd('games/'+myGid+'/players/'+myId,{money:player.money+amount});
   }
-  if(ev.gain||amount>0)SND.play('bonus');
+  if(amount>0)SND.play('bonus');
   var da=amount>=0?'+RS'+amount:'-RS'+Math.abs(amount);
   sysMsg('&#127922; '+myName+': '+ev.text+' ('+da+')');
-  showInfo(ev.icon+' Random Event!',ev.text,da,amount>=0?'gain':'loss');
+  showInfo(ev.icon,'Random Event!',ev.text,da,amount>=0?'gain':'loss');
   await waitInfo();
   if(player.money+amount<=0){await goBankrupt();}else{await nextTurn(gd);}
 }
 
 async function cantPay(player,rentDue,ownerId,owner,gd){
-  var mps=(await fGet('games/'+myGid+'/players/'+myId+'/properties')).val()||[];
+  var mps=toArr((await fGet('games/'+myGid+'/players/'+myId+'/properties')).val());
   var allPs=(await fGet('games/'+myGid+'/properties')).val()||{};
   if(!mps.length){
     SND.play('losing');
     sysMsg('&#128128; '+myName+' is bankrupt and has no properties to sell!');
-    showInfo('Bankrupt!','You don\'t have enough Money to pay rent RS'+rentDue+' and have no properties to sell. You are eliminated!','','loss');
+    showInfo('&#128128;','Bankrupt!','You do not have enough money to pay rent of RS'+rentDue+' and you have no properties to sell. You are out of the game.','','loss');
     await waitInfo();await goBankrupt();return;
   }
   return new Promise(function(resolve){
-    G('sell-reason').textContent='You don\'t have enough Money to pay rent RS'+rentDue+'. You have RS'+player.money+'. Please sell any property!';
-    var sl=G('sell-list');sl.innerHTML='';selSell=null;G('btn-sell-ok').disabled=true;
+    var done=false;
+    G('sell-reason').textContent='You do not have enough money to pay rent of RS'+rentDue+'. You have RS'+player.money+'. Sell a property to pay.';
+    var sl=G('sell-list');sl.innerHTML='';selSell=null;
+    var okBtn=G('btn-sell-ok');okBtn.disabled=true;
     mps.forEach(function(pp){
       var cd=cells[pp];if(!cd)return;
       var pd=allPs[pp];var sp=Math.floor(((pd&&pd.price)||cd.price)*0.6);
       var col=COLORS[cd.color]||COLORS.station||'#888';
-      var item=document.createElement('div');
-      item.className='sell-item';item.setAttribute('role','listitem');item.setAttribute('tabindex','0');
-      item.setAttribute('aria-label',cd.name+', Sell for RS'+sp);
+      var item=document.createElement('button');item.type='button';
+      item.className='sell-item';
+      item.setAttribute('aria-label',cd.name+', sell for RS'+sp);
       item.innerHTML='<div class="si-dot" style="background:'+col+'" aria-hidden="true"></div>'
         +'<div style="flex:1"><div class="si-name">'+esc(cd.name)+'</div><div class="si-rent">Rent: RS'+((pd&&pd.currentRent)||cd.rent)+'</div></div>'
         +'<div class="si-val">Sell: RS'+sp+'</div>';
-      item.onclick=function(){document.querySelectorAll('.sell-item').forEach(function(i){i.classList.remove('sel');});item.classList.add('sel');selSell=pp;G('btn-sell-ok').disabled=false;};
-      item.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();item.click();}};
-      sl.appendChild(item);
+      item.onclick=function(){
+        Array.prototype.forEach.call(sl.querySelectorAll('.sell-item'),function(i){i.classList.remove('sel');i.setAttribute('aria-pressed','false');});
+        item.classList.add('sel');item.setAttribute('aria-pressed','true');
+        selSell=pp;okBtn.disabled=false;
+      };
+      var wrap=document.createElement('div');wrap.setAttribute('role','listitem');wrap.appendChild(item);
+      sl.appendChild(wrap);
     });
-    openM('modal-sell');focusEl('sell-list');
-    G('btn-sell-ok').onclick=async function(){
-      if(selSell===null)return;
+    openM('modal-sell');
+    setTimeout(function(){var f=sl.querySelector('.sell-item');if(f)f.focus();},80);
+    okBtn.onclick=async function(){
+      if(selSell===null||done)return;
+      done=true;
       var pp=selSell,cd=cells[pp],pd=allPs[pp];
       var sp=Math.floor(((pd&&pd.price)||cd.price)*0.6);
       SND.play('pay_r');closeM('modal-sell');
@@ -1291,6 +1591,7 @@ async function cantPay(player,rentDue,ownerId,owner,gd){
       var nm=player.money+sp;
       await fUpd('games/'+myGid+'/players/'+myId,{money:nm});
       sysMsg('&#128246; '+myName+' sold '+cd.name+' for RS'+sp);
+      announce('You sold '+cd.name+' for '+sp+' rupees.');
       if(nm>=rentDue){
         await fUpd('games/'+myGid+'/players/'+myId,{money:nm-rentDue});
         await fUpd('games/'+myGid+'/players/'+ownerId,{money:owner.money+rentDue});
@@ -1301,44 +1602,58 @@ async function cantPay(player,rentDue,ownerId,owner,gd){
       }
       resolve();
     };
-    G('btn-sell-cancel').onclick=async function(){closeM('modal-sell');SND.play('losing');await goBankrupt();resolve();};
+    G('btn-sell-cancel').onclick=async function(){
+      if(done)return;done=true;
+      closeM('modal-sell');SND.play('losing');await goBankrupt();resolve();
+    };
   });
 }
 
 async function goBankrupt(){
   SND.play('losing');
+  var mps=toArr((await fGet('games/'+myGid+'/players/'+myId+'/properties')).val());
+  for(var i=0;i<mps.length;i++){
+    try{await fDel('games/'+myGid+'/properties/'+mps[i]);}catch(e){}
+  }
+  await fSet('games/'+myGid+'/players/'+myId+'/properties',[]);
   await fUpd('games/'+myGid+'/players/'+myId,{bankrupt:true,money:0});
   sysMsg('&#128128; '+myName+' is bankrupt and eliminated from the game!');
-  // Check if only 1 player left
+  announce('You are bankrupt and out of the game.');
   var fresh=(await fGet('games/'+myGid+'/players')).val()||{};
-  var alive=Object.values(fresh).filter(function(p){return !p.bankrupt;});
-  if(alive.length===1){
-    await fUpd('games/'+myGid,{status:'ended',winnerId:alive[0].id});
-  } else {
-    // If this player was current turn, move to next
+  var alive=Object.values(fresh).filter(function(p){return p&&!p.bankrupt;});
+  if(alive.length<=1){
+    await fUpd('games/'+myGid,{status:'ended',winnerId:alive.length?alive[0].id:null,endedAt:Date.now()});
+  }else{
     if(gs&&gs.currentTurn===myId){await nextTurn(gs);}
   }
 }
 
 async function nextTurn(gd){
-  if(!gd||!gd.playerOrder)return;
-  var alive=gd.playerOrder.filter(function(id){return gd.players&&gd.players[id]&&!gd.players[id].bankrupt;});
-  if(!alive.length)return;
-  var cur=alive.indexOf(gd.currentTurn);
-  var next=alive[(cur+1)%alive.length];
+  var snap=await fGet('games/'+myGid);
+  var cur=snap.val();if(!cur||!cur.players)return;
+  var order=(cur.playerOrder&&cur.playerOrder.length)?cur.playerOrder:Object.keys(cur.players);
+  if(!order.length)return;
+  var at=order.indexOf(cur.currentTurn);
+  if(at<0)at=0;
+  var next=null,ni=0;
+  for(var i=1;i<=order.length;i++){
+    var idx=(at+i)%order.length,cand=order[idx];
+    if(cur.players[cand]&&!cur.players[cand].bankrupt){next=cand;ni=idx;break;}
+  }
+  if(!next)return;
   touchActivity();
-  await fUpd('games/'+myGid,{currentTurn:next,turnIndex:(cur+1)%alive.length,lastUpdated:Date.now(),lastActivity:Date.now()});
+  await fUpd('games/'+myGid,{currentTurn:next,turnIndex:ni,lastUpdated:Date.now(),lastActivity:Date.now()});
 }
 
 // ── INFO MODAL ─────────────────────────────────────────────────
-function showInfo(title,desc,amount,type){
-  var parts=title.split(' ');
-  G('ev-icon').innerHTML=parts[0];
-  G('mi-h').textContent=parts.slice(1).join(' ');
-  G('ev-desc').innerHTML=desc;G('ev-amt').textContent=amount;
+function showInfo(icon,title,desc,amount,type){
+  G('ev-icon').innerHTML=icon||'i';
+  G('mi-h').textContent=title||'Info';
+  G('ev-desc').innerHTML=desc||'';
+  G('ev-amt').textContent=amount||'';
   G('ev-amt').className='ev-amt '+(type||'');
   openM('modal-info');focusEl('btn-info-ok');
-  announce(title+'. '+desc+'. '+amount);
+  announce(((title||'')+'. '+plain(desc)+' '+(amount||'')).trim());
 }
 function waitInfo(){
   return new Promise(function(resolve){
@@ -1360,59 +1675,315 @@ function viewProp(pos,gd){
     var ow=gd.players&&gd.players[prop.ownerId];
     G('prop-owner').innerHTML='<div class="p-owner-msg">Owned by <span class="oname">'+esc(ow?ow.name:prop.ownerName)+'</span>. Current rent: RS'+(prop.currentRent||cell.rent)+'</div>';
   }else{
-    G('prop-owner').innerHTML='<div class="p-owner-msg">This property is available to buy!</div>';
+    G('prop-owner').innerHTML='<div class="p-owner-msg">This property is available to buy.</div>';
   }
   var acts=G('prop-acts');acts.innerHTML='';
   var cb=document.createElement('button');cb.className='btn-p';cb.textContent='Close';
   cb.onclick=function(){closeM('modal-prop');};acts.appendChild(cb);
-  openM('modal-prop');focusEl('prop-acts');
+  openM('modal-prop');setTimeout(function(){cb.focus();},80);
 }
 
-// ── ACTION BUTTONS ─────────────────────────────────────────────
-// btn-cash removed
-G('btn-myprops').addEventListener('click',function(){
-  if(!gs||!myId)return;var p=gs.players&&gs.players[myId];
-  showVProps('My Properties',p?p.properties||[]:[]);
-});
-// btn-allprops removed
-G('btn-others').addEventListener('click',function(){
-  if(!gs||!myId)return;
-  var others=Object.keys(gs.properties||{}).map(Number).filter(function(pp){var pr=gs.properties[pp];return pr&&pr.ownerId!==myId;});
-  if(!others.length){showInfo('Others','Other players own no properties yet.','','');return;}
-  showVProps('Others Properties',others);
-});
+// ── PROPERTIES PANEL ──────────────────────────────────────────
+var accSections=[],accOpen=null;
 
-function showVProps(title,positions){
-  G('mvp-h').textContent=title;var c=G('vprops-content');c.innerHTML='';
-  if(!positions||!positions.length){
-    c.style.display='block';c.innerHTML='<p style="color:rgba(255,255,255,.38)">No properties to display.</p>';
+function buyable(c){return !!c&&(c.type==='property'||c.type==='station'||c.type==='public');}
+
+function propsByOwner(){
+  var props=(gs&&gs.properties)||{};
+  var out={mine:[],others:{},unknown:[]};
+  cells.forEach(function(c,i){
+    if(!buyable(c))return;
+    var p=props[i];
+    if(p&&p.ownerId){
+      if(p.ownerId===myId){out.mine.push(i);}
+      else{(out.others[p.ownerId]=out.others[p.ownerId]||[]).push(i);}
+    }else if(!p){out.unknown.push(i);}
+  });
+  return out;
+}
+
+function playerName(pid){
+  var p=gs&&gs.players&&gs.players[pid];
+  return p?p.name:'Player';
+}
+
+function renderPropsPanel(openId){
+  var host=G('vprops-content');
+  if(!host)return;
+  host.innerHTML='';accSections=[];accOpen=null;
+  var g=propsByOwner();
+  var secs=[{id:'mine',title:'My properties',items:g.mine}];
+  Object.keys(g.others).forEach(function(pid){
+    secs.push({id:'p-'+pid,title:playerName(pid)+' properties',items:g.others[pid]});
+  });
+  secs.push({id:'unknown',title:'Unknown properties',items:g.unknown});
+  secs.forEach(function(sec){
+    var wrap=document.createElement('div');wrap.className='acc';
+    var h=document.createElement('h3');h.className='acc-h';
+    var btn=document.createElement('button');
+    btn.type='button';btn.className='acc-btn';btn.id='acc-h-'+sec.id;
+    btn.setAttribute('aria-expanded','false');
+    btn.setAttribute('aria-controls','acc-p-'+sec.id);
+    btn.innerHTML='<span>'+esc(sec.title)+' ('+sec.items.length+')</span><span class="acc-ind" aria-hidden="true">+</span>';
+    h.appendChild(btn);
+    var panel=document.createElement('div');
+    panel.className='acc-panel';panel.id='acc-p-'+sec.id;
+    panel.setAttribute('role','region');panel.setAttribute('aria-labelledby',btn.id);
+    panel.hidden=true;
+    if(!sec.items.length){
+      var em=document.createElement('p');em.className='vp-meta';em.style.padding='6px 2px';em.textContent='None.';
+      panel.appendChild(em);
+    }else{
+      var ul=document.createElement('ul');ul.className='vp-list';
+      sec.items.forEach(function(pos){
+        var c=cells[pos],pr=(gs&&gs.properties&&gs.properties[pos])||null;
+        var li=document.createElement('li');
+        li.style.borderLeftColor=COLORS[c.color]||COLORS.station||'#888';
+        var meta=[];
+        meta.push('rent '+((pr&&pr.currentRent)||c.rent)+' rupees');
+        meta.push('price '+c.price+' rupees');
+        if(pr&&pr.ownerId)meta.push('owner '+playerName(pr.ownerId));
+        else meta.push('not owned');
+        var nm=document.createElement('div');nm.className='vp-name';nm.textContent=c.name;
+        var md=document.createElement('div');md.className='vp-meta';md.textContent=meta.join(', ');
+        li.appendChild(nm);li.appendChild(md);
+        ul.appendChild(li);
+      });
+      panel.appendChild(ul);
+    }
+    wrap.appendChild(h);wrap.appendChild(panel);host.appendChild(wrap);
+    btn.onclick=function(){toggleAcc(sec.id);};
+    accSections.push({id:sec.id,title:sec.title,count:sec.items.length,btn:btn,panel:panel});
+  });
+  if(openId)expandAcc(openId,true);
+}
+
+function findAcc(id){var s=null;accSections.forEach(function(x){if(x.id===id)s=x;});return s;}
+
+function collapseAcc(s){
+  if(!s)return;
+  s.btn.setAttribute('aria-expanded','false');
+  s.panel.hidden=true;
+  var ind=s.btn.querySelector('.acc-ind');if(ind)ind.textContent='+';
+  if(accOpen===s.id)accOpen=null;
+}
+
+function expandAcc(id,quiet){
+  var s=findAcc(id);
+  if(!s)return;
+  accSections.forEach(function(x){if(x.id!==id)collapseAcc(x);});
+  s.btn.setAttribute('aria-expanded','true');
+  s.panel.hidden=false;
+  var ind=s.btn.querySelector('.acc-ind');if(ind)ind.textContent='\u2212';
+  accOpen=id;
+  if(!quiet)announce(s.title+', '+s.count+' propert'+(s.count===1?'y':'ies')+', expanded. Other sections closed.');
+}
+
+function toggleAcc(id){
+  var s=findAcc(id);
+  if(!s)return;
+  if(s.btn.getAttribute('aria-expanded')==='true'){
+    collapseAcc(s);
+    announce(s.title+' collapsed.');
   }else{
-    c.style.display='grid';var props=(gs&&gs.properties)?gs.properties:{};
-    positions.forEach(function(pp){
-      var cd=cells[pp];if(!cd)return;
-      var pd=props[pp];var col=COLORS[cd.color]||COLORS.station||'#888';
-      var ow=pd&&gs.players&&gs.players[pd.ownerId];
-      var item=document.createElement('div');item.className='vp-item';item.style.borderLeftColor=col;
-      item.innerHTML='<div class="vp-name">'+esc(cd.name)+'</div>'
-        +'<div class="vp-price">RS'+cd.price+(pd?' - '+esc(ow?ow.name:pd.ownerName):'  - Available')+'</div>'
-        +'<div class="vp-rent">Rent: RS'+(pd?pd.currentRent:cd.rent)+'</div>';
-      c.appendChild(item);
-    });
+    expandAcc(id);
   }
-  openM('modal-vprops');
 }
-G('btn-close-vprops').addEventListener('click',function(){closeM('modal-vprops');});
-G('btn-leave-game').addEventListener('click',async function(){
-  if(!confirm('Are you sure you want to leave the game?'))return;
-  // Terminate game entirely when anyone leaves
-  if(myGid){
-    try{
-      await fUpd('games/'+myGid,{status:'terminated',lastActivity:Date.now()});
-    }catch(e){}
+
+function openPropsPanel(openId){
+  if(!gs||!myId){announce('No game in progress.');return;}
+  renderPropsPanel(openId);
+  openM('modal-vprops');
+  var s=openId?findAcc(openId):(accSections[0]||null);
+  setTimeout(function(){(s?s.btn:G('btn-close-vprops')).focus();},80);
+}
+
+function propsSummary(){
+  var g=propsByOwner();
+  var names=function(list){return list.length?list.map(function(i){return cells[i].name;}).join(', '):'none';};
+  var parts=['Your properties: '+names(g.mine)];
+  Object.keys(g.others).forEach(function(pid){parts.push(playerName(pid)+': '+names(g.others[pid]));});
+  parts.push('Unknown properties: '+names(g.unknown));
+  return parts.join('. ')+'.';
+}
+
+function openPickDialog(){
+  if(!gs||!gs.players){announce('No game in progress.');return;}
+  var others=Object.keys(gs.players).filter(function(id){return id!==myId;});
+  if(!others.length){announce('There are no other players in this game.');return;}
+  if(others.length===1){
+    openPropsPanel('p-'+others[0]);
+    return;
   }
+  var list=G('pick-list');list.innerHTML='';
+  G('mpick-h').textContent='Whose properties?';
+  others.forEach(function(id){
+    var p=gs.players[id];
+    var b=document.createElement('button');b.type='button';b.className='btn-s';
+    b.textContent=p.name+(p.bankrupt?' (out of the game)':'');
+    b.onclick=function(){closeM('modal-pick');openPropsPanel('p-'+id);};
+    list.appendChild(b);
+  });
+  openM('modal-pick');
+  setTimeout(function(){var f=list.querySelector('button');if(f)f.focus();},80);
+}
+
+G('btn-myprops').addEventListener('click',function(){openPropsPanel('mine');});
+G('btn-others').addEventListener('click',openPickDialog);
+G('btn-allprops').addEventListener('click',function(){
+  if(!gs||!myId){announce('No game in progress.');return;}
+  openPropsPanel(null);
+  announce(propsSummary());
+});
+G('btn-unknown').addEventListener('click',function(){
+  if(!gs||!myId){announce('No game in progress.');return;}
+  openPropsPanel('unknown');
+});
+G('btn-close-vprops').addEventListener('click',function(){closeM('modal-vprops');});
+G('btn-pick-cancel').addEventListener('click',function(){closeM('modal-pick');});
+
+// ── SAVE AND RESUME (stored in Firebase under saves/<gameId>) ─
+// A save is a verbatim copy of the room record, so restoring it writes back
+// exactly the same shape the game already uses.
+async function readSaves(){
+  try{var s=await fGet('saves');return s.val()||{};}catch(e){return {};}
+}
+
+async function refreshResumeBtn(){
+  var b=G('btn-resume');if(!b)return;
+  var saves=await readSaves();
+  var ids=Object.keys(saves);
+  if(!ids.length){b.style.display='none';return;}
+  b.style.display='block';
+  var when='';
+  try{when=new Date(saves[ids[0]].savedAt).toLocaleString();}catch(e){}
+  b.setAttribute('aria-label','Resume saved game'+(ids.length>1?', '+ids.length+' saved games':', '+(saves[ids[0]].boardName||'game')+', saved '+when));
+}
+
+async function saveGame(){
+  if(!myGid||!gs){announce('There is no game to save.');return;}
+  var payload={savedAt:Date.now(),gameId:myGid,savedBy:myId,name:myName,isHost:!!isHost,boardName:(gs.boardName||''),game:gs};
+  try{
+    await fSet('saves/'+myGid,payload);
+    await fUpd('games/'+myGid,{saved:true,savedAt:Date.now()});
+  }catch(err){announce('Could not save the game. Nothing was saved.');return;}
+  refreshResumeBtn();
+  announce('Game saved to the server. This room will not be closed automatically. Open Resume Saved Game on the home screen to continue it.');
+}
+
+async function resumeGame(gid,save){
+  load(true);
+  try{
+    var snap=await fGet('games/'+gid);
+    var live=snap.val();
+    var game=live;
+    if(!live||((live.lastActivity||0)<(save.savedAt||0))){
+      game=save.game;
+      await fSet('games/'+gid,game);
+    }
+    load(false);
+    myGid=gid;myId=save.savedBy;myName=save.name||'Player';isHost=!!save.isHost;
+    bd=BOARDS.find(function(x){return x.id===(game.boardId||save.boardId);})||BOARDS[0];
+    cells=makeCells(bd);gs=game;
+    if(game.status==='playing'){enterGame(gid,save.savedBy,game);}
+    else{enterWaiting(gid,save.savedBy,game);}
+    announce('Saved game resumed. '+(game.boardName||''));
+  }catch(err){
+    load(false);console.error('Resume error:',err);
+    toast('Error','Could not resume the saved game.',null,5000);
+  }
+}
+
+G('btn-resume').addEventListener('click',async function(){
+  var saves=await readSaves();
+  var ids=Object.keys(saves);
+  if(!ids.length){toast('No Save','No saved game found.',null,4000);return;}
+  if(ids.length===1){resumeGame(ids[0],saves[ids[0]]);return;}
+  var list=G('pick-list');list.innerHTML='';
+  G('mpick-h').textContent='Resume which saved game?';
+  ids.forEach(function(id){
+    var s=saves[id];
+    var b=document.createElement('button');b.type='button';b.className='btn-s';
+    var when='';try{when=new Date(s.savedAt).toLocaleString();}catch(e){}
+    b.textContent=(s.boardName||'Game')+' - saved '+when;
+    b.onclick=function(){closeM('modal-pick');resumeGame(id,s);};
+    list.appendChild(b);
+  });
+  openM('modal-pick');
+  setTimeout(function(){var f=list.querySelector('button');if(f)f.focus();},80);
+});
+
+// ── KEYBOARD SHORTCUTS ────────────────────────────────────────
+function typingInField(e){
+  var t=(e&&e.target)||document.activeElement;
+  if(!t)return false;
+  var tag=(t.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='textarea'||tag==='select')return true;
+  if(t.isContentEditable)return true;
+  return false;
+}
+
+function announceCash(){
+  var me=gs&&gs.players&&gs.players[myId];
+  if(!me){announce('No game in progress.');return;}
+  announce('You have '+me.money+' rupees.');
+}
+
+function announceTurn(){
+  if(!gs||!gs.currentTurn){announce('No game in progress.');return;}
+  var cur=gs.players&&gs.players[gs.currentTurn];
+  if(!cur){announce('No game in progress.');return;}
+  announce(gs.currentTurn===myId?'It is your turn. Press Enter to roll.':'It is '+cur.name+' turn.');
+}
+
+async function quitGame(){
+  if(!myGid){showScreen('screen-home');return;}
+  if(!confirm('Quit the game? The room closes for everyone.'))return;
+  stopHeartbeat();stopCloseWatch();clearPresence();
+  try{await fUpd('games/'+myGid,{status:'terminated',lastActivity:Date.now()});}catch(e){}
   if(gL){fOff('games/'+gL);gL=null;}
   myGid=null;myId=null;isHost=false;gs=null;
   showScreen('screen-home');
+  announce('You left the game.');
+}
+
+G('btn-leave-game').addEventListener('click',function(){quitGame();});
+
+function tryRoll(){
+  var b=G('btn-roll');
+  if(b&&b.getAttribute('aria-disabled')==='false'){b.click();}
+  else{
+    var cur=gs&&gs.players&&gs.currentTurn&&gs.players[gs.currentTurn];
+    announce(cur?'It is not your turn. '+cur.name+' is playing.':'It is not your turn.');
+  }
+}
+
+document.addEventListener('keydown',function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  var sc=G('screen-game');
+  if(!sc||!sc.classList.contains('active'))return;
+  if(typingInField(e))return;
+  var k=e.key;
+  if((k==='q'||k==='Q')&&!e.shiftKey){e.preventDefault();quitGame();return;}
+  if(openModalId)return;
+  var tag=((e.target&&e.target.tagName)||'').toLowerCase();
+  if(k==='Enter'){
+    if(tag==='button'||tag==='a')return;
+    e.preventDefault();tryRoll();return;
+  }
+  if(!k||k.length!==1)return;
+  var c=k.toLowerCase();
+  if(e.shiftKey){
+    if(c==='p'){e.preventDefault();openPickDialog();}
+    else if(c==='a'){e.preventDefault();if(gs&&myId){openPropsPanel('unknown');}else{announce('No game in progress.');}}
+    return;
+  }
+  if(c==='c'){e.preventDefault();announceCash();}
+  else if(c==='p'){e.preventDefault();openPropsPanel('mine');}
+  else if(c==='a'){e.preventDefault();if(gs&&myId){openPropsPanel(null);announce(propsSummary());}else{announce('No game in progress.');}}
+  else if(c==='s'){e.preventDefault();saveGame();}
+  else if(c==='t'){e.preventDefault();announceTurn();}
+  else if(c==='q'){e.preventDefault();quitGame();}
 });
 
 // ── CHAT ──────────────────────────────────────────────────────
@@ -1426,44 +1997,41 @@ function sendChat(){
   var inp=G('chat-inp'),txt=inp.value.trim();
   if(!txt||!myGid)return;
   inp.value='';SND.play('message');
+  touchActivity();
   fSet('games/'+myGid+'/chat/m'+uid(),{sender:myName,text:txt,sys:false,ts:Date.now(),pid:myId});
 }
-var lastChatCount=0;
+var chatSeen={};
 function renderChat(gd){
   if(!gd||!gd.chat)return;
   var box=G('chat-box');
-  var msgs=Object.values(gd.chat).sort(function(a,b){return a.ts-b.ts;});
+  var keys=Object.keys(gd.chat);
+  var msgs=keys.map(function(k){var m=gd.chat[k]||{};m._k=k;return m;}).sort(function(a,b){return (a.ts||0)-(b.ts||0);});
   var atBot=box.scrollHeight-box.scrollTop<=box.clientHeight+60;
-  // Play sound for new incoming messages (not own)
-  if(msgs.length>lastChatCount&&lastChatCount>0){
-    var newMsgs=msgs.slice(lastChatCount);
-    newMsgs.forEach(function(m){
-      if(!m.sys&&m.pid&&m.pid!==myId){SND.play('message');}
-    });
-  }
-  lastChatCount=msgs.length;
-  box.innerHTML='';
+  var added=0;
   msgs.forEach(function(m){
+    if(chatSeen[m._k])return;
+    chatSeen[m._k]=true;
     var d=document.createElement('div');
     d.className='chat-msg'+(m.sys?' sys-msg':'');
     if(m.sys){d.innerHTML=m.text;}
     else{
       var p=gs&&gs.players&&gs.players[m.pid];
       var col=p?p.color:'#888';
-      // Format: "Kritika said hi"
       d.innerHTML='<div class="chat-sender" style="color:'+col+'">'+esc(m.sender)+' said</div>'+esc(m.text);
     }
-    box.appendChild(d);
+    box.appendChild(d);added++;
   });
-  if(atBot)box.scrollTop=box.scrollHeight;
+  if(added&&atBot)box.scrollTop=box.scrollHeight;
 }
 
 // ── WIN ────────────────────────────────────────────────────────
+var winShown=false;
 function showWin(winner,isMe){
+  if(winShown)return;winShown=true;
   document.querySelectorAll('.modal-bg.open').forEach(function(m){m.classList.remove('open');});
   G('mw-h').textContent=isMe?'You Won!':winner.name+' Won!';
   G('win-desc').textContent=isMe?'Congratulations! You are the Indic Monopoly Champion!':'Congratulations to '+winner.name+'!';
-  openM('modal-win');
+  openM('modal-win');focusEl('btn-win-home');
   announce(isMe?'Congratulations! You won the game!':winner.name+' has won the game!');
   if(isMe){SND.play('win');doConfetti();}
   // Clean up game after 10 seconds
@@ -1471,6 +2039,7 @@ function showWin(winner,isMe){
 }
 G('btn-win-home').addEventListener('click',function(){
   closeM('modal-win');G('confetti-wrap').innerHTML='';
+  stopHeartbeat();stopCloseWatch();
   if(gL){fOff('games/'+gL);gL=null;}
   myGid=null;myId=null;isHost=false;gs=null;
   showScreen('screen-home');
@@ -1488,11 +2057,22 @@ function doConfetti(){
   setTimeout(function(){w.innerHTML='';},7000);
 }
 
-// ── ESC ────────────────────────────────────────────────────────
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){
-    var m=document.querySelector('.modal-bg.open');
-    if(m&&m.id!=='modal-prop'&&m.id!=='modal-info'&&m.id!=='modal-sell')m.classList.remove('open');
+    if(!openModalId)return;
+    if(openModalId==='modal-prop'||openModalId==='modal-info'||openModalId==='modal-sell')return;
+    closeM(openModalId);
+    return;
+  }
+  if(e.key==='Tab'&&openModalId){
+    var m=G(openModalId);if(!m)return;
+    var sel='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+    var f=Array.prototype.filter.call(m.querySelectorAll(sel),function(el){return el.offsetParent!==null;});
+    if(!f.length){e.preventDefault();return;}
+    var first=f[0],last=f[f.length-1],act=document.activeElement;
+    if(e.shiftKey&&act===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&act===last){e.preventDefault();first.focus();}
+    else if(!m.contains(act)){e.preventDefault();first.focus();}
   }
 });
 
@@ -1508,6 +2088,8 @@ window.addEventListener('DOMContentLoaded',function(){
     toast('Firebase Error','Could not connect to Firebase. Make sure Realtime Database is enabled.',null,0);
   }
   showScreen('screen-home');
+  refreshResumeBtn();
+  setTimeout(function(){sweepRooms();},3000);
   console.log('Game ready!');
 });
 
