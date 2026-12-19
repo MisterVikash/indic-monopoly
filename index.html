@@ -187,6 +187,12 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 .loader.on{display:flex}
 .spin-ring{width:42px;height:42px;border:4px solid rgba(255,255,255,.1);border-top-color:#FF6B00;border-radius:50%;animation:spin .8s linear infinite}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.play-wrap{width:100%;max-width:440px;margin:0 auto;padding:20px}
+.play-list{display:flex;flex-direction:column;gap:14px}
+.play-list .btn-p,.play-list .btn-s{margin-bottom:0;text-align:center;font-size:1.1rem;padding:18px 20px}
+.play-list .btn-p[aria-disabled="true"]{opacity:.5}
+.play-note{color:rgba(255,255,255,.42);font-size:.8rem;text-align:center;margin-top:16px}
+.play-wrap:focus{outline:none}
 .live-dot{display:inline-block;width:7px;height:7px;background:#4CAF50;border-radius:50%;margin-right:5px;animation:pulse 2s infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes popIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
@@ -257,37 +263,42 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 </div>
 
 <!-- GAME -->
-<div id="screen-game" class="screen" role="main" tabindex="-1" aria-label="Game Board">
-  <div class="game-layout">
+<div id="screen-game" class="screen" role="main" tabindex="-1" aria-label="Game Screen">
+  <div class="play-wrap">
+    <h1 class="sr-only" id="play-h">Indic Monopoly game</h1>
+    <p class="sr-only" id="play-help">Six buttons. Tab moves between them, Enter presses one.</p>
+    <div class="play-list" role="group" aria-labelledby="play-h" aria-describedby="play-help">
+      <button type="button" class="btn-p" id="btn-roll" aria-disabled="true">Roll Dice</button>
+      <button type="button" class="btn-s" id="btn-allprops">View Properties</button>
+      <button type="button" class="btn-s" id="btn-unknown">View Unknown Properties</button>
+      <button type="button" class="btn-s" id="btn-myprops">View Your Own Properties</button>
+      <button type="button" class="btn-s" id="btn-cash">View Cash</button>
+      <button type="button" class="btn-s" id="btn-turn">Whose Turn It Is</button>
+    </div>
+    <p class="play-note sr-only">Press Q twice to leave the game. Press V to turn the voice on or off.</p>
+  </div>
+  <div id="game-hidden" hidden>
     <div class="board-wrap">
       <div class="board" id="game-board" role="grid" aria-label="Indic Monopoly board" aria-describedby="board-help" aria-rowcount="11" aria-colcount="11"></div>
-      <p id="board-help" class="sr-only">The board has 40 squares. Use the arrow keys to move from square to square around the board. Press Enter on a property to hear its details.</p>
+      <p id="board-help" class="sr-only">The board has 40 squares.</p>
     </div>
     <aside class="side" aria-label="Game Controls">
       <div class="side-hdr">
         <div class="side-gname" id="side-gname">Game</div>
         <div class="side-bname" id="side-bname">Board</div>
       </div>
-      <div class="turn-bar" id="turn-bar" aria-live="polite" aria-atomic="true">Waiting...</div>
+      <div class="turn-bar" id="turn-bar">Waiting...</div>
       <div class="pstrip" id="pstrip" role="list" aria-label="Players"></div>
       <div class="dice-row" role="group" aria-label="Dice">
         <div class="die" id="die1" role="img" aria-label="First die, not rolled yet">&#127922;</div>
         <div class="die" id="die2" role="img" aria-label="Second die, not rolled yet">&#127922;</div>
-        <div class="dice-info" aria-live="polite" aria-atomic="true">
+        <div class="dice-info">
           <strong id="dice-result">Roll the dice!</strong>
           <span id="dice-moved"></span>
         </div>
       </div>
-      <div class="act-grid" role="toolbar" aria-label="Game actions">
-        <button class="btn-act roll" id="btn-roll" aria-label="Roll dice" aria-disabled="true" style="grid-column:1/-1">&#127922; Roll Dice</button>
-        <button class="btn-act" id="btn-myprops" aria-label="My properties, shortcut P">&#127968; My Props (P)</button>
-        <button class="btn-act" id="btn-others" aria-label="Another player's properties, shortcut Shift plus P">&#128101; Others (Shift+P)</button>
-        <button class="btn-act" id="btn-allprops" aria-label="View all properties, shortcut A">&#128203; All Props (A)</button>
-        <button class="btn-act" id="btn-unknown" aria-label="View unknown properties, shortcut Shift plus A">&#10067; Unknown (Shift+A)</button>
-        <button class="btn-act danger" id="btn-leave-game" aria-label="Leave game, shortcut Q" style="grid-column:1/-1">&#128682; Leave Game (Q)</button>
-      </div>
       <section class="chat-wrap" aria-label="Chat">
-        <div class="chat-box" id="chat-box" role="log" aria-live="polite" aria-label="Chat messages"></div>
+        <div class="chat-box" id="chat-box" role="log" aria-label="Chat messages"></div>
         <div class="chat-irow">
           <label for="chat-inp" class="sr-only">Type a message</label>
           <input type="text" id="chat-inp" class="chat-inp" placeholder="Type a message..." maxlength="200">
@@ -442,7 +453,7 @@ var SND={
     bonus:'bonus.mp3',create:'create.mp3',dice:'dice.mp3',
     airport:'airport.mp3',join_req:'join_req.mp3',joined:'joined.mp3',
     losing:'losing.mp3',pay_r:['pay_r.mp3','pay_r1.mp3','pay_r2.mp3'],
-    tax:'tax.mp3',railway:'railway.mp3',
+    tax:'tax.mp3',railway:'railway.mp3',police:'police-.mp3',
     salary:['salary.mp3','salary2.mp3'],
     win:'win.mp3',prop:'prop.mp3',message:'message.mp3'
   },
@@ -649,17 +660,98 @@ function load(on){if(on){G('loader').classList.add('on');}else{G('loader').class
 function focusEl(id){setTimeout(function(){var el=G(id);if(el&&typeof el.focus==='function')el.focus();},80);}
 
 var srStatus=null,srAlert=null,srT=null,srA=null;
-function announce(msg){
+function setLive(msg){
   if(!srStatus)srStatus=G('sr-status');
   if(!srStatus||!msg)return;
   srStatus.textContent='';clearTimeout(srT);
   srT=setTimeout(function(){srStatus.textContent=msg;},60);
 }
-function announceAlert(msg){
+function setLiveAlert(msg){
   if(!srAlert)srAlert=G('sr-alert');
   if(!srAlert||!msg)return;
   srAlert.textContent='';clearTimeout(srA);
   srA=setTimeout(function(){srAlert.textContent=msg;},60);
+}
+
+// ── VOICE (spoken commentary) ─────────────────────────────────
+// Everything the game says out loud goes through here, so both players
+// hear the same commentary even when their screen reader is elsewhere.
+var voiceOn=true;
+function voiceReady(){return typeof window!=='undefined'&&!!window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==='function';}
+function speak(text){
+  if(!text)return;
+  if(!voiceOn||!voiceReady()){setLive(text);return;}
+  try{
+    var u=new SpeechSynthesisUtterance(String(text));
+    u.lang='en-IN';u.rate=1;u.pitch=1;u.volume=1;
+    window.speechSynthesis.speak(u);
+  }catch(e){setLive(text);}
+}
+function announce(msg){
+  if(!msg)return;
+  speak(msg);
+}
+function announceAlert(msg){
+  if(!msg)return;
+  if(voiceOn&&voiceReady()){try{window.speechSynthesis.cancel();}catch(e){}}
+  speak(msg);
+}
+function toggleVoice(){
+  voiceOn=!voiceOn;
+  if(voiceOn){
+    if(voiceReady()){try{window.speechSynthesis.cancel();}catch(e){}}
+    announce('Voice on.');
+  }else{
+    if(voiceReady()){try{window.speechSynthesis.cancel();}catch(e){}}
+    setLiveAlert('Voice off. Screen reader announcements only.');
+    try{toast('Voice off','Game voice is off. Press V to turn it back on.',null,4000);}catch(e){}
+  }
+}
+
+// ── SHARED ACTION FEED ────────────────────────────────────────
+// Every action is written to games/<id>/events, so the other player's
+// client hears the same sound and the same commentary.
+var evRef=null,evSeen={},evReady=false;
+function attachFeed(gid){
+  detachFeed();
+  evSeen={};evReady=false;
+  try{
+    evRef=R('games/'+gid+'/events');
+    evRef.on('child_added',function(snap){
+      var ev=snap.val();
+      if(!ev||!snap.key)return;
+      if(evSeen[snap.key])return;
+      evSeen[snap.key]=true;
+      if(!evReady)return;
+      if(ev.actorId===myId)return;
+      if(ev.sound)SND.play(ev.sound);
+      if(ev.text)announce(ev.text);
+    });
+  }catch(e){}
+  setTimeout(function(){evReady=true;},2000);
+}
+function detachFeed(){
+  if(evRef){try{evRef.off();}catch(e){}evRef=null;}
+  evSeen={};evReady=false;
+}
+function pushEvent(kind,text,sound){
+  if(!myGid)return;
+  try{R('games/'+myGid+'/events').push({kind:kind||'info',text:text||'',sound:sound||'',actorId:myId,actorName:myName,ts:Date.now()});}catch(e){}
+}
+// One action, two audiences: selfText is spoken here, otherText is spoken
+// on the other player's screen and kept in the room log.
+function sayTo(kind,selfText,otherText,sound){
+  var other=otherText||selfText;
+  if(myGid&&other)sysMsg(other);
+  pushEvent(kind,other,sound);
+  if(sound)SND.play(sound);
+  if(selfText)announce(selfText);
+}
+function say(text,sound){sayTo('info',text,text,sound);}
+function soundBoth(k){
+  if(!k)return;
+  SND.play(k);
+  pushEvent('sound','',k);
 }
 function toArr(v){
   if(!v)return [];
@@ -926,7 +1018,7 @@ function closeRoomIfIdle(gid){
 
 function onRoomDeleted(gid){
   if(gid===myGid&&!winShown){
-    stopWaiting();stopHeartbeat();stopCloseWatch();
+    stopWaiting();stopHeartbeat();stopCloseWatch();detachFeed();
     if(gL){fOff('games/'+gL);gL=null;}
     myGid=null;myId=null;isHost=false;gs=null;
     showScreen('screen-home');
@@ -1188,7 +1280,7 @@ G('btn-start-game').addEventListener('click',async function(){
 });
 
 G('btn-leave-wr').addEventListener('click',async function(){
-  stopWaiting();stopHeartbeat();stopCloseWatch();clearPresence();
+  stopWaiting();stopHeartbeat();stopCloseWatch();clearPresence();detachFeed();
   if(myGid&&myId){
     try{await fDel('games/'+myGid+'/players/'+myId);}catch(e){}
     if(isHost){try{await fDel('games/'+myGid);}catch(e){}}
@@ -1207,6 +1299,11 @@ function enterGame(gid,pid,gdata){
   renderBoard(gdata);updateGameUI(gdata,pid);renderChat(gdata);
   if(gL)fOff('games/'+gL);
   gL=gid;
+  attachFeed(gid);
+  var firstP=gdata.players&&gdata.players[gdata.currentTurn];
+  announceAlert('Game started. Six buttons on this screen: Roll Dice, View Properties, View Unknown Properties, View Your Own Properties, View Cash, Whose Turn It Is. '
+    +(gdata.currentTurn===pid?'It is your turn.':'It is '+((firstP&&firstP.name)||'the other player')+' turn.'));
+  focusEl('btn-roll');
   fOn('games/'+gid,function(snap){
     var gd=snap.val();
     if(!gd){onRoomDeleted(gid);return;}
@@ -1220,7 +1317,7 @@ function enterGame(gid,pid,gdata){
         if(gd.currentTurn===pid){
           announce('Your turn. Press the Roll Dice button when you are ready.');
         }else{
-          announce('It is '+cur.name+' turn.');
+          announce('Now it is '+cur.name+' turn.');
         }
       }
     }
@@ -1230,6 +1327,7 @@ function enterGame(gid,pid,gdata){
     }
     if(gd.status==='terminated'){
       toast('Game Terminated','The game has been terminated.',null,5000);
+      detachFeed();
       if(gL){fOff('games/'+gL);gL=null;}
       showScreen('screen-home');
     }
@@ -1383,7 +1481,7 @@ function updateGameUI(gd,pid){
     if(tb.textContent!==text)tb.textContent=text;
     var rb=G('btn-roll');
     rb.setAttribute('aria-disabled',(mine&&!rolling)?'false':'true');
-    rb.textContent=mine?'Roll Dice (your turn)':'Roll Dice';
+    rb.setAttribute('aria-label',mine?'Roll Dice, your turn':'Roll Dice, waiting for '+cur.name);
   }
   var me=gd.players[pid];
   if(me&&typeof me.money==='number'){
@@ -1415,18 +1513,20 @@ G('btn-roll').addEventListener('click',async function(){
   var old=player.position||0;
   var pos=(old+tot)%BOARD_SIZE;
   var money=player.money;
-  var extra='';
+  var extra='',otherExtra='';
   if(pos<old){
     money+=SALARY;extra+='You passed START and collected '+SALARY+' rupees. ';
-    SND.play('salary');sysMsg(player.name+' passed START and collected salary RS'+SALARY+'!');
+    otherExtra+=' '+player.name+' passed START and collected '+SALARY+' rupees.';
   }
   if(pos===GO_JAIL){
     pos=JAIL;extra+='GO TO JAIL. You are sent to jail. ';
-    sysMsg(player.name+' landed on GO TO JAIL and was sent to jail!');
+    otherExtra+=' '+player.name+' landed on GO TO JAIL and was sent to jail.';
   }
   var cell=cells[pos];
   G('dice-moved').textContent='Now on '+cell.name;
-  announce('You rolled '+d1+' and '+d2+', total '+tot+'. '+extra+'You are now on '+cell.name+'.');
+  sayTo('roll','You rolled '+d1+' and '+d2+', total '+tot+'. '+extra+'You are now on '+cell.name+'.',
+        player.name+' rolled '+d1+' and '+d2+', total '+tot+'.'+otherExtra+' Now on '+cell.name+'.','dice');
+  if(pos<old)soundBoth('salary');
   await fUpd('games/'+myGid+'/players/'+myId,{position:pos,money:money,turns:(player.turns||0)+1});
   var freshSnap=await fGet('games/'+myGid);
   var freshGd=freshSnap.val();if(freshGd)gs=freshGd;
@@ -1438,15 +1538,16 @@ G('btn-roll').addEventListener('click',async function(){
 async function landOn(pos,cell,gd,player){
   if(cell.type==='salary'){await nextTurn(gd);}
   else if(cell.type==='tax'){
-    SND.play('tax');var after=Math.max(0,player.money-cell.rent);
+    var after=Math.max(0,player.money-cell.rent);
     await fUpd('games/'+myGid+'/players/'+myId,{money:after});
+    sayTo('tax','You paid '+cell.rent+' rupees tax on '+cell.name+'.',player.name+' paid '+cell.rent+' rupees tax on '+cell.name+'.','tax');
     showInfo('&#128184;','Tax Collected!',cell.name+' - You paid RS'+cell.rent+' tax!','-RS'+cell.rent,'loss');
     await waitInfo();
     if(after<=0){await goBankrupt();}else{await nextTurn(gd);}
   }else if(cell.type==='random'){await doEvent(gd,player);}
   else if(cell.type==='station'){SND.play('airport');await doProp(pos,cell,gd,player);}
   else if(cell.type==='property'||cell.type==='public'){await doProp(pos,cell,gd,player);}
-  else if(cell.type==='corner'){if(pos===JAIL)sysMsg(player.name+' is just visiting jail.');await nextTurn(gd);}
+  else if(cell.type==='corner'){if(pos===JAIL)sayTo('visit','You are just visiting jail.',player.name+' is just visiting jail.','');await nextTurn(gd);}
   else{await nextTurn(gd);}
 }
 
@@ -1454,8 +1555,7 @@ async function doProp(pos,cell,gd,player){
   var ps=await fGet('games/'+myGid+'/properties/'+pos);
   var prop=ps.val();
   if(!prop){
-    sysMsg(myName+' landed on '+cell.name+' (RS'+cell.price+')');
-    announce(cell.name+'. Price '+cell.price+' rupees, rent '+cell.rent+' rupees. Do you want to buy it?');
+    sayTo('land',cell.name+'. Price '+cell.price+' rupees, rent '+cell.rent+' rupees. Do you want to buy it?',myName+' landed on '+cell.name+', price '+cell.price+' rupees.','');
     await new Promise(function(resolve){
       var col=COLORS[cell.color]||COLORS.station||COLORS.public_||'#555';
       G('prop-cbar').style.background=col;
@@ -1469,7 +1569,7 @@ async function doProp(pos,cell,gd,player){
       var done=false;
       var canBuy=player.money>=cell.price;
       var skip=document.createElement('button');skip.className='btn-s';skip.textContent='Skip';
-      skip.onclick=function(){if(done)return;done=true;closeM('modal-prop');announce('You skipped buying '+cell.name+'.');resolve();};
+      skip.onclick=function(){if(done)return;done=true;closeM('modal-prop');sayTo('skip','You skipped buying '+cell.name+'.',myName+' skipped buying '+cell.name+'.','');resolve();};
       var buy=document.createElement('button');buy.className='btn-p';
       buy.textContent=canBuy?'Buy for RS'+cell.price:'Not enough money';
       buy.setAttribute('aria-disabled',canBuy?'false':'true');
@@ -1484,8 +1584,8 @@ async function doProp(pos,cell,gd,player){
         var op=toArr((await fGet('games/'+myGid+'/players/'+myId+'/properties')).val());
         if(op.indexOf(pos)<0)op.push(pos);
         await fSet('games/'+myGid+'/players/'+myId+'/properties',op);
-        sysMsg('&#127968; '+myName+' bought '+cell.name+' for RS'+cell.price+'!');
-        announce('You bought '+cell.name+' for '+cell.price+' rupees.');
+        sayTo('buy','You bought '+cell.name+' for '+cell.price+' rupees. You now have '+(curMoney-cell.price)+' rupees.',
+              myName+' bought '+cell.name+' for '+cell.price+' rupees.','prop');
         resolve();
       };
       acts.appendChild(skip);acts.appendChild(buy);
@@ -1495,7 +1595,7 @@ async function doProp(pos,cell,gd,player){
     var fg=(await fGet('games/'+myGid)).val();if(fg)gs=fg;
     await nextTurn(gs||gd);
   }else if(prop.ownerId===myId){
-    announce('You landed on your own property, '+cell.name+'.');
+    sayTo('own','You landed on your own property, '+cell.name+'.',myName+' landed on their own property, '+cell.name+'.','');
     showInfo('&#127968;','Your Property!',cell.name+' is yours. Nothing to pay.','','');
     await waitInfo();await nextTurn(gd);
   }else{
@@ -1509,13 +1609,16 @@ async function doProp(pos,cell,gd,player){
       var allOwned=cc.length>1&&cc.every(function(c){return ps2[c.id]&&ps2[c.id].ownerId===prop.ownerId;});
       if(allOwned)rent=Math.floor(rent*1.2);
     }
-    if(cell.type==='station'){SND.play('railway');}else{SND.play('pay_r');}
-    sysMsg('&#128176; '+myName+' landed on '+esc(owner.name)+'\'s '+cell.name+'. Rent: RS'+rent);
-    if(player.money<rent){await cantPay(player,rent,prop.ownerId,owner,gd);}
+    var freshMe=(await fGet('games/'+myGid+'/players/'+myId)).val()||player;
+    var freshOwner=(await fGet('games/'+myGid+'/players/'+prop.ownerId)).val()||owner;
+    var rentSnd=(cell.type==='station')?'railway':'pay_r';
+    if(freshMe.money<rent){await cantPay(freshMe,rent,prop.ownerId,freshOwner,gd);}
     else{
-      await fUpd('games/'+myGid+'/players/'+myId,{money:player.money-rent});
-      await fUpd('games/'+myGid+'/players/'+prop.ownerId,{money:owner.money+rent});
+      await fUpd('games/'+myGid+'/players/'+myId,{money:freshMe.money-rent});
+      await fUpd('games/'+myGid+'/players/'+prop.ownerId,{money:(freshOwner.money||0)+rent});
       await fUpd('games/'+myGid+'/properties/'+pos,{currentRent:Math.floor(rent*1.05)});
+      sayTo('rent','You paid '+rent+' rupees rent to '+owner.name+' for '+cell.name+'.',
+            myName+' paid '+rent+' rupees rent to '+owner.name+' for '+cell.name+'.',rentSnd);
       showInfo('&#128176;','Rent Paid!','This property belongs to <strong>'+esc(owner.name)+'</strong>. You paid RS'+rent+' rent.','-RS'+rent,'loss');
       await waitInfo();await nextTurn(gd);
     }
@@ -1533,16 +1636,18 @@ async function doEvent(gd,player){
       if(pid!==myId&&p&&!p.bankrupt&&p.money>=10){total+=10;await fUpd('games/'+myGid+'/players/'+pid,{money:p.money-10});}
     }
     amount=total;
-    await fUpd('games/'+myGid+'/players/'+myId,{money:player.money+total});
+    var bMe=(await fGet('games/'+myGid+'/players/'+myId)).val()||player;
+    await fUpd('games/'+myGid+'/players/'+myId,{money:(bMe.money||0)+total});
   }else{
-    await fUpd('games/'+myGid+'/players/'+myId,{money:player.money+amount});
+    var eMe=(await fGet('games/'+myGid+'/players/'+myId)).val()||player;
+    await fUpd('games/'+myGid+'/players/'+myId,{money:(eMe.money||0)+amount});
   }
-  if(amount>0)SND.play('bonus');
   var da=amount>=0?'+RS'+amount:'-RS'+Math.abs(amount);
-  sysMsg('&#127922; '+myName+': '+ev.text+' ('+da+')');
+  sayTo('event',ev.text+' ('+da+')',myName+' got a random event. '+ev.text+' ('+da+')',amount>=0?'bonus':'tax');
   showInfo(ev.icon,'Random Event!',ev.text,da,amount>=0?'gain':'loss');
   await waitInfo();
-  if(player.money+amount<=0){await goBankrupt();}else{await nextTurn(gd);}
+  var nowMe=(await fGet('games/'+myGid+'/players/'+myId)).val()||player;
+  if((nowMe.money||0)<=0){await goBankrupt();}else{await nextTurn(gd);}
 }
 
 async function cantPay(player,rentDue,ownerId,owner,gd){
@@ -1590,11 +1695,11 @@ async function cantPay(player,rentDue,ownerId,owner,gd){
       await fSet('games/'+myGid+'/players/'+myId+'/properties',np);
       var nm=player.money+sp;
       await fUpd('games/'+myGid+'/players/'+myId,{money:nm});
-      sysMsg('&#128246; '+myName+' sold '+cd.name+' for RS'+sp);
-      announce('You sold '+cd.name+' for '+sp+' rupees.');
+      sayTo('sell','You sold '+cd.name+' for '+sp+' rupees.',myName+' sold '+cd.name+' for '+sp+' rupees.','pay_r');
       if(nm>=rentDue){
+        var payOwner=(await fGet('games/'+myGid+'/players/'+ownerId)).val()||owner;
         await fUpd('games/'+myGid+'/players/'+myId,{money:nm-rentDue});
-        await fUpd('games/'+myGid+'/players/'+ownerId,{money:owner.money+rentDue});
+        await fUpd('games/'+myGid+'/players/'+ownerId,{money:(payOwner.money||0)+rentDue});
         var fg=(await fGet('games/'+myGid)).val();if(fg)gs=fg;await nextTurn(gs||gd);
       }else{
         var fg2=(await fGet('games/'+myGid)).val();if(fg2)gs=fg2;
@@ -1610,15 +1715,13 @@ async function cantPay(player,rentDue,ownerId,owner,gd){
 }
 
 async function goBankrupt(){
-  SND.play('losing');
   var mps=toArr((await fGet('games/'+myGid+'/players/'+myId+'/properties')).val());
   for(var i=0;i<mps.length;i++){
     try{await fDel('games/'+myGid+'/properties/'+mps[i]);}catch(e){}
   }
   await fSet('games/'+myGid+'/players/'+myId+'/properties',[]);
   await fUpd('games/'+myGid+'/players/'+myId,{bankrupt:true,money:0});
-  sysMsg('&#128128; '+myName+' is bankrupt and eliminated from the game!');
-  announce('You are bankrupt and out of the game.');
+  sayTo('bankrupt','You are bankrupt and out of the game.',myName+' is bankrupt and out of the game.','losing');
   var fresh=(await fGet('games/'+myGid+'/players')).val()||{};
   var alive=Object.values(fresh).filter(function(p){return p&&!p.bankrupt;});
   if(alive.length<=1){
@@ -1631,6 +1734,7 @@ async function goBankrupt(){
 async function nextTurn(gd){
   var snap=await fGet('games/'+myGid);
   var cur=snap.val();if(!cur||!cur.players)return;
+  if(cur.currentTurn!==myId)return;
   var order=(cur.playerOrder&&cur.playerOrder.length)?cur.playerOrder:Object.keys(cur.players);
   if(!order.length)return;
   var at=order.indexOf(cur.currentTurn);
@@ -1829,7 +1933,6 @@ function openPickDialog(){
 }
 
 G('btn-myprops').addEventListener('click',function(){openPropsPanel('mine');});
-G('btn-others').addEventListener('click',openPickDialog);
 G('btn-allprops').addEventListener('click',function(){
   if(!gs||!myId){announce('No game in progress.');return;}
   openPropsPanel(null);
@@ -1926,7 +2029,13 @@ function typingInField(e){
 function announceCash(){
   var me=gs&&gs.players&&gs.players[myId];
   if(!me){announce('No game in progress.');return;}
-  announce('You have '+me.money+' rupees.');
+  var parts=['You have '+me.money+' rupees.'];
+  Object.keys(gs.players).forEach(function(id){
+    if(id===myId)return;
+    var p=gs.players[id];
+    if(p)parts.push(p.name+(p.bankrupt?' is out of the game.':' has '+p.money+' rupees.'));
+  });
+  announce(parts.join(' '));
 }
 
 function announceTurn(){
@@ -1936,10 +2045,17 @@ function announceTurn(){
   announce(gs.currentTurn===myId?'It is your turn. Press Enter to roll.':'It is '+cur.name+' turn.');
 }
 
+var quitArmed=0;
 async function quitGame(){
   if(!myGid){showScreen('screen-home');return;}
-  if(!confirm('Quit the game? The room closes for everyone.'))return;
-  stopHeartbeat();stopCloseWatch();clearPresence();
+  var now=Date.now();
+  if(!quitArmed||now-quitArmed>4000){
+    quitArmed=now;
+    announceAlert('Leave the game? The room closes for everyone. Press Q again within four seconds to leave.');
+    return;
+  }
+  quitArmed=0;
+  stopHeartbeat();stopCloseWatch();clearPresence();detachFeed();
   try{await fUpd('games/'+myGid,{status:'terminated',lastActivity:Date.now()});}catch(e){}
   if(gL){fOff('games/'+gL);gL=null;}
   myGid=null;myId=null;isHost=false;gs=null;
@@ -1947,7 +2063,8 @@ async function quitGame(){
   announce('You left the game.');
 }
 
-G('btn-leave-game').addEventListener('click',function(){quitGame();});
+G('btn-cash').addEventListener('click',announceCash);
+G('btn-turn').addEventListener('click',announceTurn);
 
 function tryRoll(){
   var b=G('btn-roll');
@@ -1978,7 +2095,8 @@ document.addEventListener('keydown',function(e){
     else if(c==='a'){e.preventDefault();if(gs&&myId){openPropsPanel('unknown');}else{announce('No game in progress.');}}
     return;
   }
-  if(c==='c'){e.preventDefault();announceCash();}
+  if(c==='v'){e.preventDefault();toggleVoice();}
+  else if(c==='c'){e.preventDefault();announceCash();}
   else if(c==='p'){e.preventDefault();openPropsPanel('mine');}
   else if(c==='a'){e.preventDefault();if(gs&&myId){openPropsPanel(null);announce(propsSummary());}else{announce('No game in progress.');}}
   else if(c==='s'){e.preventDefault();saveGame();}
@@ -2039,7 +2157,7 @@ function showWin(winner,isMe){
 }
 G('btn-win-home').addEventListener('click',function(){
   closeM('modal-win');G('confetti-wrap').innerHTML='';
-  stopHeartbeat();stopCloseWatch();
+  stopHeartbeat();stopCloseWatch();detachFeed();
   if(gL){fOff('games/'+gL);gL=null;}
   myGid=null;myId=null;isHost=false;gs=null;
   showScreen('screen-home');
