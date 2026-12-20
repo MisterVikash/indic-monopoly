@@ -2451,6 +2451,72 @@ function botMakePlayer(boardId,persona,level,colorIndex){
   };
 }
 
+var BOT_LEVELS={easy:'Easy',normal:'Normal',hard:'Hard'};
+var botTimer=null,botWatchTimer=null,botBusy=false,botSchedKey=null;
+
+function bwait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+
+function botStop(){
+  if(botTimer){clearTimeout(botTimer);botTimer=null;}
+  if(botWatchTimer){clearInterval(botWatchTimer);botWatchTimer=null;}
+  botBusy=false;botSchedKey=null;
+}
+
+function botSchedule(delay){
+  if(botTimer)clearTimeout(botTimer);
+  botTimer=setTimeout(botStep,delay||900);
+}
+
+// Called on every room update. Only a fresh bot turn schedules anything, so
+// chat and money updates do not keep pushing the bot's turn back.
+function botMaybe(){
+  if(!myGid||!gs||gs.status!=='playing')return;
+  var cur=gs.players&&gs.players[gs.currentTurn];
+  if(!cur||!cur.isBot||cur.bankrupt)return;
+  var key=String(gs.currentTurn)+':'+String(gs.lastUpdated||0);
+  if(key===botSchedKey)return;
+  botSchedKey=key;
+  botSchedule(1000);
+}
+
+// If the client that took the bot's turn closes mid-turn, the room would
+// wait forever. This wakes the turn up again once it has been stuck a while.
+function botStartWatch(){
+  if(botWatchTimer)clearInterval(botWatchTimer);
+  botWatchTimer=setInterval(function(){
+    if(!myGid||!gs||gs.status!=='playing'||botBusy)return;
+    var cur=gs.players&&gs.players[gs.currentTurn];
+    if(!cur||!cur.isBot||cur.bankrupt)return;
+    if(Date.now()-(gs.lastUpdated||0)<12000)return;
+    botSchedKey=null;botMaybe();
+  },8000);
+}
+
+function botStep(){
+  botTimer=null;
+  if(botBusy)return;
+  if(!myGid||!gs||gs.status!=='playing')return;
+  var gid=myGid;
+  var botId=gs.currentTurn;
+  var cur=gs.players&&gs.players[botId];
+  if(!cur||!cur.isBot||cur.bankrupt)return;
+  var stamp=String(gs.lastUpdated||gs.createdAt||0);
+  botBusy=true;
+  try{
+    R('games/'+gid+'/botClaim').transaction(function(c){
+      if(c&&c.stamp===stamp&&(Date.now()-(c.at||0))<15000)return; // someone else has this turn
+      return {stamp:stamp,by:myId,at:Date.now()};
+    },function(err,committed){
+      if(err||!committed){botBusy=false;botSchedule(8000);return;}
+      botPlayTurn(gid,botId,stamp).then(function(){
+        botBusy=false;botSchedKey=null;botSchedule(1200);
+      },function(){
+        botBusy=false;botSchedule(4000);
+      });
+    });
+  }catch(e){botBusy=false;}
+}
+
 // A bot's chat message. It is written to the room chat exactly like a human's
 // message, so it is announced through the same path and shows up in the chat
 // dialog the same way. A room-wide gap keeps the bots quiet most of the time
