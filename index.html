@@ -266,7 +266,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 <div id="screen-game" class="screen" role="main" tabindex="-1" aria-label="Game Screen">
   <div class="play-wrap">
     <h1 class="sr-only" id="play-h">Indic Monopoly game</h1>
-    <p class="sr-only" id="play-help">Six buttons. Tab moves between them, Enter presses one.</p>
+    <p class="sr-only" id="play-help">Seven buttons. Tab moves between them, Enter presses one.</p>
     <div class="play-list" role="group" aria-labelledby="play-h" aria-describedby="play-help">
       <button type="button" class="btn-p" id="btn-roll" aria-disabled="true">Roll Dice</button>
       <button type="button" class="btn-s" id="btn-allprops">View Properties</button>
@@ -274,8 +274,9 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
       <button type="button" class="btn-s" id="btn-myprops">View Your Own Properties</button>
       <button type="button" class="btn-s" id="btn-cash">View Cash</button>
       <button type="button" class="btn-s" id="btn-turn">Whose Turn It Is</button>
+      <button type="button" class="btn-s" id="btn-chat" aria-keyshortcuts="Shift+C">Chat</button>
     </div>
-    <p class="play-note sr-only">Press Q twice to leave the game. Press V to turn the voice on or off.</p>
+    <p class="play-note sr-only">Press Q twice to leave the game. Press Shift+C to open chat. Press V to turn the game announcements on or off.</p>
   </div>
   <div id="game-hidden" hidden>
     <div class="board-wrap">
@@ -297,14 +298,6 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
           <span id="dice-moved"></span>
         </div>
       </div>
-      <section class="chat-wrap" aria-label="Chat">
-        <div class="chat-box" id="chat-box" role="log" aria-label="Chat messages"></div>
-        <div class="chat-irow">
-          <label for="chat-inp" class="sr-only">Type a message</label>
-          <input type="text" id="chat-inp" class="chat-inp" placeholder="Type a message..." maxlength="200">
-          <button class="chat-send" id="btn-chat-send" aria-label="Send message">&#10148;</button>
-        </div>
-      </section>
     </aside>
   </div>
 </div>
@@ -409,6 +402,23 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
     <h2 id="mpick-h">Whose properties?</h2>
     <div id="pick-list" class="pick-list"></div>
     <button class="btn-s" id="btn-pick-cancel">Cancel</button>
+  </div>
+</div>
+
+<!-- MODAL: CHAT -->
+<div id="modal-chat" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="mchat-h">
+  <div class="modal" style="max-width:520px">
+    <h2 id="mchat-h">&#128172; Chat</h2>
+    <p class="vp-meta" style="margin-bottom:8px">Messages from everyone in this room. Press Escape or Close chat to go back to the game.</p>
+    <section class="chat-wrap" aria-label="Chat" style="max-height:50vh;min-height:170px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1);border-radius:12px;margin-bottom:14px">
+      <div class="chat-box" id="chat-box" role="log" aria-live="polite" aria-label="Chat messages" tabindex="0" style="max-height:36vh;min-height:120px"></div>
+      <div class="chat-irow">
+        <label for="chat-inp" class="sr-only">Type a message</label>
+        <input type="text" id="chat-inp" class="chat-inp" placeholder="Type a message..." maxlength="200" style="padding:8px 12px;margin-bottom:0">
+        <button class="chat-send" id="btn-chat-send" aria-label="Send message">&#10148;</button>
+      </div>
+    </section>
+    <button class="btn-s" id="btn-chat-close">Close chat</button>
   </div>
 </div>
 
@@ -673,39 +683,63 @@ function setLiveAlert(msg){
   srA=setTimeout(function(){srAlert.textContent=msg;},60);
 }
 
-// ── VOICE (spoken commentary) ─────────────────────────────────
-// Everything the game says out loud goes through here, so both players
-// hear the same commentary even when their screen reader is elsewhere.
-var voiceOn=true;
-function voiceReady(){return typeof window!=='undefined'&&!!window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==='function';}
-function speak(text){
-  if(!text)return;
-  if(!voiceOn||!voiceReady()){setLive(text);return;}
-  try{
-    var u=new SpeechSynthesisUtterance(String(text));
-    u.lang='en-IN';u.rate=1;u.pitch=1;u.volume=1;
-    window.speechSynthesis.speak(u);
-  }catch(e){setLive(text);}
+// ── ANNOUNCEMENTS (screen-reader live regions) ────────────────
+// There is no browser speech in this game. Every line the game wants to
+// say goes into a polite live region, so TalkBack or NVDA reads it in the
+// screen reader's own voice and the user can stop it the usual way.
+var annOn=true;                 // V turns the game's own announcements on or off
+var annQ=[],annBusy=false,annTimer=null,annFlip=false;
+var ANN_KEEP=3;                 // a burst keeps only the newest few lines
+var ANN_MS_PER_CHAR=55,ANN_MIN_MS=1400,ANN_MAX_MS=7000;
+
+function annWrite(msg){
+  if(!srStatus)srStatus=G('sr-status');
+  if(!srStatus)return;
+  annFlip=!annFlip;
+  // the trailing space flips every time, so an identical line is still a change
+  srStatus.textContent=msg+(annFlip?' ':'');
 }
+function pumpAnn(){
+  if(annBusy||!annQ.length)return;
+  annBusy=true;
+  var msg=annQ.shift();
+  annWrite(msg);
+  var wait=msg.length*ANN_MS_PER_CHAR;
+  if(wait<ANN_MIN_MS)wait=ANN_MIN_MS;
+  if(wait>ANN_MAX_MS)wait=ANN_MAX_MS;
+  clearTimeout(annTimer);
+  annTimer=setTimeout(function(){annBusy=false;pumpAnn();},wait);
+}
+// Polite queue. A burst of events (dice, rent, the other player moving)
+// never piles up stale lines: only the newest ANN_KEEP are kept and the
+// older ones are thrown away unsaid.
 function announce(msg){
-  if(!msg)return;
-  speak(msg);
+  if(!msg||!annOn)return;
+  annQ.push(String(msg));
+  if(annQ.length>ANN_KEEP)annQ.splice(0,annQ.length-ANN_KEEP);
+  pumpAnn();
 }
+// Assertive, for lines that must be heard now. It clears anything still
+// waiting in the polite queue, so old commentary cannot trail in after it.
 function announceAlert(msg){
   if(!msg)return;
-  if(voiceOn&&voiceReady()){try{window.speechSynthesis.cancel();}catch(e){}}
-  speak(msg);
+  annQ.length=0;clearTimeout(annTimer);annBusy=false;
+  if(!srAlert)srAlert=G('sr-alert');
+  if(!srAlert)return;
+  srAlert.textContent='';
+  setTimeout(function(){srAlert.textContent=String(msg);},60);
 }
 function toggleVoice(){
-  voiceOn=!voiceOn;
-  if(voiceOn){
-    if(voiceReady()){try{window.speechSynthesis.cancel();}catch(e){}}
-    announce('Voice on.');
-  }else{
-    if(voiceReady()){try{window.speechSynthesis.cancel();}catch(e){}}
-    setLiveAlert('Voice off. Screen reader announcements only.');
-    try{toast('Voice off','Game voice is off. Press V to turn it back on.',null,4000);}catch(e){}
+  annOn=!annOn;
+  if(!annOn){
+    annQ.length=0;clearTimeout(annTimer);annBusy=false;
+    if(srStatus)srStatus.textContent='';
   }
+  announceAlert(annOn
+    ?'Game announcements on.'
+    :'Game announcements off. Only important messages will be announced. Press V to turn them back on.');
+  try{toast(annOn?'Announcements on':'Announcements off',
+    annOn?'The game will announce what happens.':'The game stays quiet. Press V to turn announcements back on.',null,4000);}catch(e){}
 }
 
 // ── SHARED ACTION FEED ────────────────────────────────────────
@@ -1301,7 +1335,7 @@ function enterGame(gid,pid,gdata){
   gL=gid;
   attachFeed(gid);
   var firstP=gdata.players&&gdata.players[gdata.currentTurn];
-  announceAlert('Game started. Six buttons on this screen: Roll Dice, View Properties, View Unknown Properties, View Your Own Properties, View Cash, Whose Turn It Is. '
+  announceAlert('Game started. Seven buttons on this screen: Roll Dice, View Properties, View Unknown Properties, View Your Own Properties, View Cash, Whose Turn It Is, Chat. '
     +(gdata.currentTurn===pid?'It is your turn.':'It is '+((firstP&&firstP.name)||'the other player')+' turn.'));
   focusEl('btn-roll');
   fOn('games/'+gid,function(snap){
@@ -2093,6 +2127,7 @@ document.addEventListener('keydown',function(e){
   if(e.shiftKey){
     if(c==='p'){e.preventDefault();openPickDialog();}
     else if(c==='a'){e.preventDefault();if(gs&&myId){openPropsPanel('unknown');}else{announce('No game in progress.');}}
+    else if(c==='c'){e.preventDefault();openChat();}
     return;
   }
   if(c==='v'){e.preventDefault();toggleVoice();}
@@ -2110,6 +2145,15 @@ function sysMsg(msg){
   fSet('games/'+myGid+'/chat/s'+uid(),{sender:'',text:msg,sys:true,ts:Date.now()});
 }
 G('btn-chat-send').addEventListener('click',sendChat);
+G('btn-chat').addEventListener('click',openChat);
+G('btn-chat-close').addEventListener('click',function(){closeM('modal-chat');});
+function openChat(){
+  if(!myGid){announce('No game in progress.');return;}
+  openM('modal-chat');
+  try{renderChat(gs||{});}catch(e){}
+  focusEl('chat-inp');
+  announce('Chat. Type a message and press Enter to send it. Press Escape to go back to the game.');
+}
 G('chat-inp').addEventListener('keydown',function(e){if(e.key==='Enter')sendChat();});
 function sendChat(){
   var inp=G('chat-inp'),txt=inp.value.trim();
