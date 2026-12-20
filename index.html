@@ -34,6 +34,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 .modal input:focus,.modal select:focus{outline:none;border-color:#FF6B00;box-shadow:0 0 0 3px rgba(255,107,0,.2)}
 .modal input::placeholder{color:rgba(255,255,255,.32)}
 .modal select option{background:#1e2d4a}
+#modal-create .modal{max-height:90vh;overflow-y:auto}
 .mrow{display:flex;gap:10px;margin-top:6px}
 .mrow .btn-p,.mrow .btn-s{margin-bottom:0}
 .lobby-wrap{width:100%;max-width:880px}
@@ -58,6 +59,11 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
 .p-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
 .p-chip-name{font-size:.84rem;font-weight:600}
 .host-badge{font-size:.6rem;background:#C9971A;color:#1A0A00;padding:2px 7px;border-radius:20px;font-weight:700;text-transform:uppercase}
+.bot-badge{background:#1565C0;color:#fff;margin-left:6px}
+.wr-bots{display:none;margin:14px 0 2px;color:rgba(255,255,255,.6);font-size:.86rem}
+.wr-bots label{margin-right:8px}
+.wr-bots select{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:8px 10px;font-family:inherit;font-size:.9rem}
+.wr-bots select:focus{outline:3px solid #F0C040;outline-offset:2px}
 .wr-status{color:rgba(255,255,255,.38);font-size:.85rem;margin-bottom:14px}
 .btn-start-g{padding:13px 38px;background:linear-gradient(135deg,#2E7D32,#1B5E20);color:#fff;border:none;border-radius:12px;font-size:1.05rem;font-weight:700;cursor:pointer;transition:all .2s;font-family:inherit;margin-top:6px}
 .btn-start-g:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(46,125,50,.4)}
@@ -257,6 +263,14 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
     <div id="wr-pass" style="color:rgba(255,107,0,.7);font-size:.82rem;margin-bottom:6px">Password: <strong id="wr-pass-val">-</strong></div>
     <div id="wr-players" class="players-row" role="list" aria-label="Players in room"></div>
     <div id="wr-status" class="wr-status">Waiting for players...</div>
+    <div id="wr-bots" class="wr-bots">
+      <label for="inp-wr-botlevel">Bot difficulty</label>
+      <select id="inp-wr-botlevel">
+        <option value="easy">Easy</option>
+        <option value="normal">Normal</option>
+        <option value="hard">Hard</option>
+      </select>
+    </div>
     <button class="btn-start-g" id="btn-start-game" disabled style="display:none">Start Game &rarr;</button>
     <button class="btn-s" id="btn-leave-wr" style="margin-top:12px;padding:10px 26px;width:auto">Leave Room</button>
   </div>
@@ -312,6 +326,20 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
     <input type="text" id="inp-gpass" placeholder="e.g. 1234" maxlength="6" inputmode="numeric">
     <label for="inp-board">Select Board (State)</label>
     <select id="inp-board"></select>
+    <label for="inp-botcount">Bots in this game</label>
+    <select id="inp-botcount" aria-describedby="bot-hint">
+      <option value="0">No bots</option>
+      <option value="1" selected>1 bot</option>
+      <option value="2">2 bots</option>
+      <option value="3">3 bots</option>
+    </select>
+    <label for="inp-botlevel">Bot difficulty</label>
+    <select id="inp-botlevel">
+      <option value="easy">Easy</option>
+      <option value="normal" selected>Normal</option>
+      <option value="hard">Hard</option>
+    </select>
+    <p id="bot-hint" style="color:rgba(255,255,255,.4);font-size:.75rem;line-height:1.5;margin:-4px 0 14px">A bot takes its own turn and announces everything it does, the same way you hear your own. You can change its difficulty in the waiting room.</p>
     <div class="mrow">
       <button class="btn-s" id="btn-cancel-create">Cancel</button>
       <button class="btn-p" id="btn-do-create">Create Game &rarr;</button>
@@ -923,6 +951,15 @@ G('btn-do-create').addEventListener('click',async function(){
     players:{},currentTurn:myId,turnIndex:0,playerOrder:[myId]
   };
   gdata.players[myId]=me;
+  var botCount=0,botLevel='normal';
+  try{botCount=parseInt(G('inp-botcount').value,10)||0;}catch(e){botCount=0;}
+  try{botLevel=G('inp-botlevel').value||'normal';}catch(e){botLevel='normal';}
+  for(var bi=0;bi<botCount&&bi<BOT_NAMES.length;bi++){
+    var bid='bot'+uid();
+    gdata.players[bid]={id:bid,name:BOT_NAMES[bi],color:PCOLORS[(bi+1)%PCOLORS.length],
+      money:START_MONEY,position:0,properties:[],turns:0,bankrupt:false,
+      isBot:true,botLevel:botLevel};
+  }
   try{
     await fSet('games/'+gid,gdata);
     closeM('modal-create');load(false);SND.play('create');
@@ -1052,7 +1089,7 @@ function closeRoomIfIdle(gid){
 
 function onRoomDeleted(gid){
   if(gid===myGid&&!winShown){
-    stopWaiting();stopHeartbeat();stopCloseWatch();detachFeed();
+    botStop();stopWaiting();stopHeartbeat();stopCloseWatch();detachFeed();
     if(gL){fOff('games/'+gL);gL=null;}
     myGid=null;myId=null;isHost=false;gs=null;
     showScreen('screen-home');
@@ -1274,11 +1311,23 @@ function updateWaitingUI(gd,pid){
     var chip=document.createElement('div');chip.className='p-chip';chip.setAttribute('role','listitem');
     chip.innerHTML='<div class="p-av" style="background:'+p.color+'" aria-hidden="true">'+p.name[0].toUpperCase()+'</div>'
       +'<div class="p-chip-name">'+esc(p.name)+(p.id===pid?' (You)':'')+'</div>'
-      +(p.id===gd.hostId?'<span class="host-badge">HOST</span>':'');
+      +(p.id===gd.hostId?'<span class="host-badge">HOST</span>':'')
+      +(p.isBot?'<span class="host-badge bot-badge">BOT</span>':'');
     list.appendChild(chip);
   });
   var cnt=players.length;
-  G('wr-status').textContent=cnt<2?'Waiting for at least 1 more player...':cnt+' players ready!';
+  var bots=players.filter(function(p){return p.isBot;});
+  var botTxt=bots.length?' ('+bots.length+' bot'+(bots.length===1?'':'s')+')':'';
+  G('wr-status').textContent=cnt<2?'Waiting for at least 1 more player...':cnt+' players ready'+botTxt+'!';
+  var bw=G('wr-bots');
+  if(bw){
+    bw.style.display=bots.length?'block':'none';
+    var bl=G('inp-wr-botlevel');
+    if(bl&&bots.length){
+      bl.disabled=!isHost;
+      if(document.activeElement!==bl)bl.value=bots[0].botLevel||'normal';
+    }
+  }
   if(isHost){var sb=G('btn-start-game');sb.disabled=cnt<2;sb.textContent=cnt<2?'Need '+(2-cnt)+' more':'Start Game ('+cnt+' players)';}
 }
 
@@ -1314,7 +1363,7 @@ G('btn-start-game').addEventListener('click',async function(){
 });
 
 G('btn-leave-wr').addEventListener('click',async function(){
-  stopWaiting();stopHeartbeat();stopCloseWatch();clearPresence();detachFeed();
+  botStop();stopWaiting();stopHeartbeat();stopCloseWatch();clearPresence();detachFeed();
   if(myGid&&myId){
     try{await fDel('games/'+myGid+'/players/'+myId);}catch(e){}
     if(isHost){try{await fDel('games/'+myGid);}catch(e){}}
@@ -1338,12 +1387,14 @@ function enterGame(gid,pid,gdata){
   announceAlert('Game started. Seven buttons on this screen: Roll Dice, View Properties, View Unknown Properties, View Your Own Properties, View Cash, Whose Turn It Is, Chat. '
     +(gdata.currentTurn===pid?'It is your turn.':'It is '+((firstP&&firstP.name)||'the other player')+' turn.'));
   focusEl('btn-roll');
+  botSchedKey=null;botStartWatch();botMaybe();
   fOn('games/'+gid,function(snap){
     var gd=snap.val();
     if(!gd){onRoomDeleted(gid);return;}
     var oldTurn=gs?gs.currentTurn:null;
     gs=gd;
     renderBoard(gd);updateGameUI(gd,pid);renderChat(gd);
+    botMaybe();
     // Announce turn change
     if(oldTurn&&gd.currentTurn&&gd.currentTurn!==oldTurn){
       var cur=gd.players&&gd.players[gd.currentTurn];
@@ -2089,6 +2140,7 @@ async function quitGame(){
     return;
   }
   quitArmed=0;
+  botStop();
   stopHeartbeat();stopCloseWatch();clearPresence();detachFeed();
   try{await fUpd('games/'+myGid,{status:'terminated',lastActivity:Date.now()});}catch(e){}
   if(gL){fOff('games/'+gL);gL=null;}
@@ -2201,6 +2253,7 @@ function showWin(winner,isMe){
 }
 G('btn-win-home').addEventListener('click',function(){
   closeM('modal-win');G('confetti-wrap').innerHTML='';
+  botStop();
   stopHeartbeat();stopCloseWatch();detachFeed();
   if(gL){fOff('games/'+gL);gL=null;}
   myGid=null;myId=null;isHost=false;gs=null;
@@ -2236,6 +2289,415 @@ document.addEventListener('keydown',function(e){
     else if(!e.shiftKey&&act===last){e.preventDefault();first.focus();}
     else if(!m.contains(act)){e.preventDefault();first.focus();}
   }
+});
+
+// ── BOTS ──────────────────────────────────────────────────────
+// A bot is an ordinary player record with isBot:true and a botLevel. It
+// has no browser of its own: whichever client has the room open takes the
+// bot's turn, and a small lock in the database (games/<id>/botClaim) makes
+// sure only one client does it. Every bot action goes out through sayTo(),
+// the same call the human path uses, so a bot's roll, purchase, rent and
+// sale land in the chat log, in the shared event feed and in the polite
+// live region exactly like a human action does.
+var BOT_NAMES=['Bot Aarav','Bot Meera','Bot Kabir'];
+var BOT_LEVELS={easy:'Easy',normal:'Normal',hard:'Hard'};
+var botTimer=null,botWatchTimer=null,botBusy=false,botSchedKey=null;
+
+function bwait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+
+function botStop(){
+  if(botTimer){clearTimeout(botTimer);botTimer=null;}
+  if(botWatchTimer){clearInterval(botWatchTimer);botWatchTimer=null;}
+  botBusy=false;botSchedKey=null;
+}
+
+function botSchedule(delay){
+  if(botTimer)clearTimeout(botTimer);
+  botTimer=setTimeout(botStep,delay||900);
+}
+
+// Called on every room update. Only a fresh bot turn schedules anything, so
+// chat and money updates do not keep pushing the bot's turn back.
+function botMaybe(){
+  if(!myGid||!gs||gs.status!=='playing')return;
+  var cur=gs.players&&gs.players[gs.currentTurn];
+  if(!cur||!cur.isBot||cur.bankrupt)return;
+  var key=String(gs.currentTurn)+':'+String(gs.lastUpdated||0);
+  if(key===botSchedKey)return;
+  botSchedKey=key;
+  botSchedule(1000);
+}
+
+// If the client that took the bot's turn closes mid-turn, the room would
+// wait forever. This wakes the turn up again once it has been stuck a while.
+function botStartWatch(){
+  if(botWatchTimer)clearInterval(botWatchTimer);
+  botWatchTimer=setInterval(function(){
+    if(!myGid||!gs||gs.status!=='playing'||botBusy)return;
+    var cur=gs.players&&gs.players[gs.currentTurn];
+    if(!cur||!cur.isBot||cur.bankrupt)return;
+    if(Date.now()-(gs.lastUpdated||0)<12000)return;
+    botSchedKey=null;botMaybe();
+  },8000);
+}
+
+function botStep(){
+  botTimer=null;
+  if(botBusy)return;
+  if(!myGid||!gs||gs.status!=='playing')return;
+  var gid=myGid;
+  var botId=gs.currentTurn;
+  var cur=gs.players&&gs.players[botId];
+  if(!cur||!cur.isBot||cur.bankrupt)return;
+  var stamp=String(gs.lastUpdated||gs.createdAt||0);
+  botBusy=true;
+  try{
+    R('games/'+gid+'/botClaim').transaction(function(c){
+      if(c&&c.stamp===stamp&&(Date.now()-(c.at||0))<15000)return; // someone else has this turn
+      return {stamp:stamp,by:myId,at:Date.now()};
+    },function(err,committed){
+      if(err||!committed){botBusy=false;botSchedule(8000);return;}
+      botPlayTurn(gid,botId,stamp).then(function(){
+        botBusy=false;botSchedKey=null;botSchedule(1200);
+      },function(){
+        botBusy=false;botSchedule(4000);
+      });
+    });
+  }catch(e){botBusy=false;}
+}
+
+// ── what the bot knows about the board ────────────────────────
+function botGroup(cell){
+  if(!cell)return null;
+  if(cell.type==='property')return 'c:'+cell.color;
+  if(cell.type==='station')return 's:stations';
+  if(cell.type==='public')return 'p:public';
+  return null;
+}
+function botGroupIds(g){
+  var out=[];
+  if(!g)return out;
+  cells.forEach(function(c,i){if(botGroup(c)===g)out.push(i);});
+  return out;
+}
+function botGroupInfo(gd,cell,botId){
+  var g=botGroup(cell);
+  if(!g)return null;
+  var ids=botGroupIds(g),mine=0,others=0,free=0;
+  ids.forEach(function(i){
+    var pr=gd.properties&&gd.properties[i];
+    if(!pr)free++;
+    else if(pr.ownerId===botId)mine++;
+    else others++;
+  });
+  return {ids:ids,size:ids.length,mine:mine,others:others,free:free};
+}
+function botUnownedBuyable(gd){
+  var n=0;
+  cells.forEach(function(c,i){
+    if(!buyable(c))return;
+    var pr=gd.properties&&gd.properties[i];
+    if(!pr)n++;
+  });
+  return n;
+}
+// The worst rent this player could be asked for right now, set bonus included.
+function botExposure(gd,botId){
+  var props=gd.properties||{},max=0;
+  Object.keys(props).forEach(function(k){
+    var pr=props[k];
+    if(!pr||!pr.ownerId||pr.ownerId===botId)return;
+    var cd=cells[Number(k)];
+    if(!cd)return;
+    var r=(pr.currentRent||cd.rent||0);
+    if(cd.type==='property'){
+      var ids=botGroupIds(botGroup(cd));
+      var full=ids.length>1&&ids.every(function(j){var q=props[j];return q&&q.ownerId===pr.ownerId;});
+      if(full)r=Math.floor(r*1.2);
+    }
+    if(r>max)max=r;
+  });
+  return max;
+}
+
+// ── buy or skip ───────────────────────────────────────────────
+// The score is a yield figure plus what the square is worth beyond its own
+// rent. Only colour groups pay the 20 percent set bonus in this game, so
+// stations and public works are judged on their (higher) rent alone.
+function botDecideBuy(gd,bot,cell,level){
+  var money=bot.money||0,price=cell.price||0;
+  if(money<price)return {buy:false,why:'no cash'};
+  var gi=botGroupInfo(gd,cell,bot.id);
+  var score=price>0?((cell.rent||0)/price*100):0;
+  if(gi&&gi.size>1&&cell.type==='property'){
+    if(level==='normal'){
+      score+=6*gi.mine;
+      if(gi.mine===gi.size-1)score+=6;
+      if(gi.others===gi.size-1)score+=4;
+    }else if(level==='hard'){
+      score+=9*gi.mine;
+      if(gi.mine===gi.size-1)score+=10;
+      if(gi.others===gi.size-1)score+=12;
+      else if(gi.others>0)score+=4;
+    }
+    // easy reads only the price tag
+  }
+  var expo=botExposure(gd,bot.id);
+  var late=botUnownedBuyable(gd)<=6;
+  var reserve,threshold;
+  if(level==='easy'){reserve=50;threshold=0;}
+  else if(level==='normal'){reserve=Math.max(120,expo);threshold=8;}
+  else{reserve=Math.max(150,Math.round(expo*1.3))+(late?80:0);threshold=9;}
+  if(money-price<reserve)return {buy:false,why:'keep cash'};
+  if(score<threshold)return {buy:false,why:'not worth it'};
+  if(level==='hard'&&expo>0){
+    var completing=!!gi&&gi.size>1&&cell.type==='property'&&gi.mine===gi.size-1;
+    if(!completing&&(money-price)<Math.round(expo*1.2))return {buy:false,why:'safety'};
+  }
+  return {buy:true,score:score};
+}
+
+// How much this square is worth to keep, used when it has to sell one.
+function botKeepScore(gd,botId,pos,level){
+  var cd=cells[pos];
+  if(!cd)return 0;
+  var pd=(gd.properties||{})[pos];
+  var rent=(pd&&pd.currentRent)||cd.rent||0;
+  var gi=botGroupInfo(gd,cd,botId);
+  var mine=gi?gi.mine:0,size=gi?gi.size:1,others=gi?gi.others:0;
+  var s=rent;
+  if(cd.type==='property'&&size>1){
+    if(mine>=size)s+=(level==='hard'?420:260);
+    else if(mine===size-1)s+=(level==='hard'?160:90);
+    if(others===size-1)s+=(level==='hard'?120:40);
+  }
+  return s;
+}
+function botPickSell(gd,botId,mps,level){
+  var best=null,bestVal=null;
+  mps.forEach(function(pos){
+    var cd=cells[pos];
+    if(!cd)return;
+    var pd=(gd.properties||{})[pos];
+    var sp=Math.floor(((pd&&pd.price)||cd.price)*0.6);
+    var keep=botKeepScore(gd,botId,pos,level);
+    var val;
+    if(level==='easy')val=-sp;                 // grabs the biggest payout, no judgment
+    else if(level==='normal')val=-keep;        // sells the least useful square
+    else val=keep/Math.max(1,sp);              // least damage for the rupees raised
+    if(bestVal===null||val<bestVal){bestVal=val;best=pos;}
+  });
+  return best;
+}
+
+async function botRaiseCash(gid,botId,nm,level,need){
+  for(var guard=0;guard<12;guard++){
+    var me=(await fGet('games/'+gid+'/players/'+botId)).val();
+    if(!me)return false;
+    if((me.money||0)>=need)return true;
+    var mps=toArr(me.properties);
+    if(!mps.length)return false;
+    var gd=(await fGet('games/'+gid)).val()||{};
+    var pick=botPickSell(gd,botId,mps,level);
+    if(pick===null||pick===undefined)return false;
+    var cd=cells[pick];
+    var pd=(gd.properties||{})[pick];
+    var sp=Math.floor(((pd&&pd.price)||cd.price)*0.6);
+    await fDel('games/'+gid+'/properties/'+pick);
+    var np=mps.filter(function(x){return x!==pick;});
+    await fSet('games/'+gid+'/players/'+botId+'/properties',np);
+    await fUpd('games/'+gid+'/players/'+botId,{money:(me.money||0)+sp});
+    var t=nm+' sold '+cd.name+' for '+sp+' rupees.';
+    sayTo('sell',t,t,'pay_r');
+    await bwait(2000);
+  }
+  var fin=(await fGet('games/'+gid+'/players/'+botId)).val();
+  return !!fin&&(fin.money||0)>=need;
+}
+
+async function botBankrupt(gid,botId,nm){
+  var mps=toArr((await fGet('games/'+gid+'/players/'+botId+'/properties')).val());
+  for(var i=0;i<mps.length;i++){
+    try{await fDel('games/'+gid+'/properties/'+mps[i]);}catch(e){}
+  }
+  await fSet('games/'+gid+'/players/'+botId+'/properties',[]);
+  await fUpd('games/'+gid+'/players/'+botId,{bankrupt:true,money:0});
+  var t=nm+' is bankrupt and out of the game.';
+  sayTo('bankrupt',t,t,'losing');
+  var fresh=(await fGet('games/'+gid+'/players')).val()||{};
+  var alive=Object.values(fresh).filter(function(p){return p&&!p.bankrupt;});
+  if(alive.length<=1){
+    await fUpd('games/'+gid,{status:'ended',winnerId:alive.length?alive[0].id:null,endedAt:Date.now()});
+  }
+}
+
+async function botNextTurn(gid,botId){
+  var snap=await fGet('games/'+gid);
+  var cur=snap.val();
+  if(!cur||!cur.players||cur.status!=='playing')return;
+  if(cur.currentTurn!==botId)return;
+  var order=(cur.playerOrder&&cur.playerOrder.length)?cur.playerOrder:Object.keys(cur.players);
+  if(!order.length)return;
+  var at=order.indexOf(cur.currentTurn);
+  if(at<0)at=0;
+  var next=null,ni=0;
+  for(var i=1;i<=order.length;i++){
+    var idx=(at+i)%order.length,cand=order[idx];
+    if(cur.players[cand]&&!cur.players[cand].bankrupt){next=cand;ni=idx;break;}
+  }
+  if(!next)return;
+  touchActivity();
+  await fUpd('games/'+gid,{currentTurn:next,turnIndex:ni,lastUpdated:Date.now(),lastActivity:Date.now()});
+}
+
+async function botEvent(gid,botId,nm,level){
+  var ev=bd.events[Math.floor(Math.random()*bd.events.length)];
+  var amount=ev.amount,total=0;
+  if(ev.bday){
+    var as=await fGet('games/'+gid+'/players');
+    var all=as.val()||{};
+    var pids=Object.keys(all);
+    for(var i=0;i<pids.length;i++){
+      var pid=pids[i],p=all[pid];
+      if(pid!==botId&&p&&!p.bankrupt&&p.money>=10){total+=10;await fUpd('games/'+gid+'/players/'+pid,{money:p.money-10});}
+    }
+    var bMe=(await fGet('games/'+gid+'/players/'+botId)).val()||{money:0};
+    await fUpd('games/'+gid+'/players/'+botId,{money:(bMe.money||0)+total});
+    amount=total;
+  }else{
+    var eMe=(await fGet('games/'+gid+'/players/'+botId)).val()||{money:0};
+    await fUpd('games/'+gid+'/players/'+botId,{money:(eMe.money||0)+amount});
+  }
+  var da=amount>=0?'+RS'+amount:'-RS'+Math.abs(amount);
+  var t=nm+' got a random event. '+plain(ev.text)+' ('+da+')';
+  sayTo('event',t,t,amount>=0?'bonus':'tax');
+  await bwait(900);
+  var nowMe=(await fGet('games/'+gid+'/players/'+botId)).val()||{money:0};
+  if((nowMe.money||0)<=0)await botBankrupt(gid,botId,nm);
+}
+
+async function botProperty(gid,botId,nm,level,pos,cell,gd){
+  var prop=gd.properties&&gd.properties[pos];
+  if(!prop){
+    var d=botDecideBuy(gd,gd.players[botId],cell,level);
+    var ms=await fGet('games/'+gid+'/players/'+botId+'/money');
+    var cm=ms.val();
+    if(typeof cm!=='number')cm=(gd.players[botId].money||0);
+    if(d.buy&&cm>=cell.price){
+      await fUpd('games/'+gid+'/players/'+botId,{money:cm-cell.price});
+      await fSet('games/'+gid+'/properties/'+pos,{pos:pos,ownerId:botId,ownerName:nm,price:cell.price,currentRent:cell.rent,boughtAt:Date.now()});
+      var op=toArr((await fGet('games/'+gid+'/players/'+botId+'/properties')).val());
+      if(op.indexOf(pos)<0)op.push(pos);
+      await fSet('games/'+gid+'/players/'+botId+'/properties',op);
+      var t=nm+' bought '+cell.name+' for '+cell.price+' rupees.';
+      sayTo('buy',t,t,'prop');
+    }else{
+      var t2=nm+' skipped buying '+cell.name+'.';
+      sayTo('skip',t2,t2,'');
+    }
+    return;
+  }
+  if(prop.ownerId===botId){
+    var t3=nm+' landed on their own property, '+cell.name+'.';
+    sayTo('own',t3,t3,'');
+    return;
+  }
+  var os=await fGet('games/'+gid+'/players/'+prop.ownerId);
+  var owner=os.val();
+  if(!owner||owner.bankrupt){
+    var t4=cell.name+' belongs to a player who is out of the game. No rent.';
+    sayTo('rent',t4,t4,'');
+    return;
+  }
+  var rent=prop.currentRent||cell.rent;
+  if(cell.type==='property'){
+    var cc=cells.filter(function(c){return c.type==='property'&&c.color===cell.color;});
+    var ps2=(await fGet('games/'+gid+'/properties')).val()||{};
+    var allOwned=cc.length>1&&cc.every(function(c){return ps2[c.id]&&ps2[c.id].ownerId===prop.ownerId;});
+    if(allOwned)rent=Math.floor(rent*1.2);
+  }
+  var bm=(await fGet('games/'+gid+'/players/'+botId)).val();
+  if(!bm)return;
+  if((bm.money||0)<rent){
+    var ok=await botRaiseCash(gid,botId,nm,level,rent);
+    if(!ok){await botBankrupt(gid,botId,nm);return;}
+    bm=(await fGet('games/'+gid+'/players/'+botId)).val()||bm;
+  }
+  var om=(await fGet('games/'+gid+'/players/'+prop.ownerId)).val()||owner;
+  await fUpd('games/'+gid+'/players/'+botId,{money:(bm.money||0)-rent});
+  await fUpd('games/'+gid+'/players/'+prop.ownerId,{money:(om.money||0)+rent});
+  await fUpd('games/'+gid+'/properties/'+pos,{currentRent:Math.floor(rent*1.05)});
+  var rs=(cell.type==='station')?'railway':'pay_r';
+  var t5=nm+' paid '+rent+' rupees rent to '+owner.name+' for '+cell.name+'.';
+  sayTo('rent',t5,t5,rs);
+}
+
+async function botLand(gid,botId,nm,level,pos,cell){
+  var gd=(await fGet('games/'+gid)).val();
+  if(!gd||!gd.players||!gd.players[botId])return;
+  var bot=gd.players[botId];
+  if(cell.type==='tax'){
+    var after=Math.max(0,(bot.money||0)-cell.rent);
+    await fUpd('games/'+gid+'/players/'+botId,{money:after});
+    var t=nm+' paid '+cell.rent+' rupees tax on '+cell.name+'.';
+    sayTo('tax',t,t,'tax');
+    if(after<=0)await botBankrupt(gid,botId,nm);
+    return;
+  }
+  if(cell.type==='random'){await botEvent(gid,botId,nm,level);return;}
+  if(cell.type==='corner'){
+    if(pos===JAIL){
+      var t2=nm+' is just visiting jail.';
+      sayTo('visit',t2,t2,'');
+    }
+    return;
+  }
+  if(cell.type==='property'||cell.type==='station'||cell.type==='public'){
+    await botProperty(gid,botId,nm,level,pos,cell,gd);
+    return;
+  }
+}
+
+async function botPlayTurn(gid,botId,stamp){
+  var snap=await fGet('games/'+gid);
+  var gd=snap.val();
+  if(!gd||gd.status!=='playing'||gd.currentTurn!==botId)return;
+  var bot=gd.players&&gd.players[botId];
+  if(!bot||bot.bankrupt)return;
+  touchActivity();
+  var level=(bot.botLevel==='hard'||bot.botLevel==='easy')?bot.botLevel:'normal';
+  var nm=bot.name;
+  var d1=rnd(1,6),d2=rnd(1,6),tot=d1+d2;
+  var old=bot.position||0;
+  var pos=(old+tot)%BOARD_SIZE;
+  var ms=await fGet('games/'+gid+'/players/'+botId+'/money');
+  var money=ms.val();
+  if(typeof money!=='number')money=bot.money||0;
+  var line=nm+' rolled '+d1+' and '+d2+', total '+tot+'.';
+  if(pos<old){money+=SALARY;line+=' '+nm+' passed START and collected '+SALARY+' rupees.';}
+  if(pos===GO_JAIL){pos=JAIL;line+=' GO TO JAIL. '+nm+' was sent to jail.';}
+  var cell=cells[pos];
+  line+=' Now on '+cell.name+'.';
+  sayTo('roll',line,line,'dice');
+  await fUpd('games/'+gid+'/players/'+botId,{position:pos,money:money,turns:(bot.turns||0)+1});
+  await bwait(2800);
+  await botLand(gid,botId,nm,level,pos,cell);
+  await bwait(2200);
+  await botNextTurn(gid,botId);
+}
+
+// Host can change the difficulty of the bots in the waiting room.
+G('inp-wr-botlevel').addEventListener('change',async function(){
+  var v=this.value;
+  if(!myGid||!isHost)return;
+  var ps=await fGet('games/'+myGid+'/players');
+  var all=ps.val()||{};
+  var n=0;
+  for(var id in all){
+    if(all[id]&&all[id].isBot){await fUpd('games/'+myGid+'/players/'+id,{botLevel:v});n++;}
+  }
+  touchActivity();
+  announce('Bot difficulty set to '+(BOT_LEVELS[v]||v)+' for '+n+' bot'+(n===1?'':'s')+'.');
 });
 
 // ── BOOT ──────────────────────────────────────────────────────
