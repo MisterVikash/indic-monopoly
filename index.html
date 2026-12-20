@@ -263,13 +263,19 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
     <div id="wr-pass" style="color:rgba(255,107,0,.7);font-size:.82rem;margin-bottom:6px">Password: <strong id="wr-pass-val">-</strong></div>
     <div id="wr-players" class="players-row" role="list" aria-label="Players in room"></div>
     <div id="wr-status" class="wr-status">Waiting for players...</div>
-    <div id="wr-bots" class="wr-bots">
-      <label for="inp-wr-botlevel">Bot difficulty</label>
-      <select id="inp-wr-botlevel">
-        <option value="easy">Easy</option>
-        <option value="normal">Normal</option>
-        <option value="hard">Hard</option>
-      </select>
+    <div id="wr-bots" class="wr-bots" style="display:none">
+      <div id="wr-botlevel-row" style="display:none">
+        <label for="inp-wr-botlevel">Bot difficulty</label>
+        <select id="inp-wr-botlevel">
+          <option value="easy">Easy</option>
+          <option value="normal">Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+      </div>
+      <div class="mrow" id="wr-bot-btns" style="max-width:420px;margin:12px auto 0">
+        <button class="btn-s" id="btn-add-bot" type="button">Add a bot</button>
+        <button class="btn-s" id="btn-remove-bot" type="button" style="display:none">Remove a bot</button>
+      </div>
     </div>
     <button class="btn-start-g" id="btn-start-game" disabled style="display:none">Start Game &rarr;</button>
     <button class="btn-s" id="btn-leave-wr" style="margin-top:12px;padding:10px 26px;width:auto">Leave Room</button>
@@ -951,14 +957,15 @@ G('btn-do-create').addEventListener('click',async function(){
     players:{},currentTurn:myId,turnIndex:0,playerOrder:[myId]
   };
   gdata.players[myId]=me;
-  var botCount=0,botLevel='normal';
+  var botCount=0,botLevel='normal',usedBotNames=[];
   try{botCount=parseInt(G('inp-botcount').value,10)||0;}catch(e){botCount=0;}
   try{botLevel=G('inp-botlevel').value||'normal';}catch(e){botLevel='normal';}
-  for(var bi=0;bi<botCount&&bi<BOT_NAMES.length;bi++){
-    var bid='bot'+uid();
-    gdata.players[bid]={id:bid,name:BOT_NAMES[bi],color:PCOLORS[(bi+1)%PCOLORS.length],
-      money:START_MONEY,position:0,properties:[],turns:0,bankrupt:false,
-      isBot:true,botLevel:botLevel};
+  for(var bi=0;bi<botCount;bi++){
+    var bp=botNextPersona(boardId,usedBotNames);
+    if(!bp)break;
+    usedBotNames.push(String(bp.n).toLowerCase());
+    var bpRec=botMakePlayer(boardId,bp,botLevel,bi+1);
+    gdata.players[bpRec.id]=bpRec;
   }
   try{
     await fSet('games/'+gid,gdata);
@@ -1321,7 +1328,10 @@ function updateWaitingUI(gd,pid){
   G('wr-status').textContent=cnt<2?'Waiting for at least 1 more player...':cnt+' players ready'+botTxt+'!';
   var bw=G('wr-bots');
   if(bw){
-    bw.style.display=bots.length?'block':'none';
+    bw.style.display=isHost?'block':'none';
+    var row=G('wr-botlevel-row'),rb=G('btn-remove-bot');
+    if(row)row.style.display=bots.length?'block':'none';
+    if(rb)rb.style.display=bots.length?'block':'none';
     var bl=G('inp-wr-botlevel');
     if(bl&&bots.length){
       bl.disabled=!isHost;
@@ -1376,7 +1386,7 @@ G('btn-leave-wr').addEventListener('click',async function(){
 function enterGame(gid,pid,gdata){
   showScreen('screen-game');
   startHeartbeat();touchActivity();startCloseWatch();
-  chatSeen={};boardBuilt=false;winShown=false;lastMoney=null;
+  chatSeen={};chatPrimed=false;boardBuilt=false;winShown=false;lastMoney=null;
   G('side-gname').textContent=gdata.boardName+' Board';
   G('side-bname').textContent='Host Password: '+(gdata.hostPass||'-');
   renderBoard(gdata);updateGameUI(gdata,pid);renderChat(gdata);
@@ -1671,6 +1681,7 @@ async function doProp(pos,cell,gd,player){
         await fSet('games/'+myGid+'/players/'+myId+'/properties',op);
         sayTo('buy','You bought '+cell.name+' for '+cell.price+' rupees. You now have '+(curMoney-cell.price)+' rupees.',
               myName+' bought '+cell.name+' for '+cell.price+' rupees.','prop');
+        botReactToHuman('good',0.4);
         resolve();
       };
       acts.appendChild(skip);acts.appendChild(buy);
@@ -1704,6 +1715,7 @@ async function doProp(pos,cell,gd,player){
       await fUpd('games/'+myGid+'/properties/'+pos,{currentRent:Math.floor(rent*1.05)});
       sayTo('rent','You paid '+rent+' rupees rent to '+owner.name+' for '+cell.name+'.',
             myName+' paid '+rent+' rupees rent to '+owner.name+' for '+cell.name+'.',rentSnd);
+      botReactToHuman('bad',0.45);
       showInfo('&#128176;','Rent Paid!','This property belongs to <strong>'+esc(owner.name)+'</strong>. You paid RS'+rent+' rent.','-RS'+rent,'loss');
       await waitInfo();await nextTurn(gd);
     }
@@ -1729,6 +1741,7 @@ async function doEvent(gd,player){
   }
   var da=amount>=0?'+RS'+amount:'-RS'+Math.abs(amount);
   sayTo('event',ev.text+' ('+da+')',myName+' got a random event. '+ev.text+' ('+da+')',amount>=0?'bonus':'tax');
+  botReactToHuman(amount>=300?'good':(amount<0?'bad':null),0.4);
   showInfo(ev.icon,'Random Event!',ev.text,da,amount>=0?'gain':'loss');
   await waitInfo();
   var nowMe=(await fGet('games/'+myGid+'/players/'+myId)).val()||player;
@@ -1807,6 +1820,7 @@ async function goBankrupt(){
   await fSet('games/'+myGid+'/players/'+myId+'/properties',[]);
   await fUpd('games/'+myGid+'/players/'+myId,{bankrupt:true,money:0});
   sayTo('bankrupt','You are bankrupt and out of the game.',myName+' is bankrupt and out of the game.','losing');
+  botReactToHuman('bad',0.5);
   var fresh=(await fGet('games/'+myGid+'/players')).val()||{};
   var alive=Object.values(fresh).filter(function(p){return p&&!p.bankrupt;});
   if(alive.length<=1){
@@ -2214,9 +2228,13 @@ function sendChat(){
   touchActivity();
   fSet('games/'+myGid+'/chat/m'+uid(),{sender:myName,text:txt,sys:false,ts:Date.now(),pid:myId});
 }
-var chatSeen={};
+var chatSeen={},chatPrimed=false;
 function renderChat(gd){
   if(!gd||!gd.chat)return;
+  // The first look at a room fills the log silently: the history is there to
+  // read, but a screen reader should not be made to sit through it.
+  var wasPrimed=chatPrimed;
+  chatPrimed=true;
   var box=G('chat-box');
   var keys=Object.keys(gd.chat);
   var msgs=keys.map(function(k){var m=gd.chat[k]||{};m._k=k;return m;}).sort(function(a,b){return (a.ts||0)-(b.ts||0);});
@@ -2234,6 +2252,9 @@ function renderChat(gd){
       d.innerHTML='<div class="chat-sender" style="color:'+col+'">'+esc(m.sender)+' said</div>'+esc(m.text);
     }
     box.appendChild(d);added++;
+    if(wasPrimed&&!m.sys&&m.pid&&m.pid!==myId){
+      announce((m.sender||'A player')+' said: '+plain(m.text));
+    }
   });
   if(added&&atBot)box.scrollTop=box.scrollHeight;
 }
@@ -2299,71 +2320,165 @@ document.addEventListener('keydown',function(e){
 // the same call the human path uses, so a bot's roll, purchase, rent and
 // sale land in the chat log, in the shared event feed and in the polite
 // live region exactly like a human action does.
-var BOT_NAMES=['Bot Aarav','Bot Meera','Bot Kabir'];
-var BOT_LEVELS={easy:'Easy',normal:'Normal',hard:'Hard'};
-var botTimer=null,botWatchTimer=null,botBusy=false,botSchedKey=null;
+// ── BOT PERSONAS ──────────────────────────────────────────────
+// One name list per board. Every state has at least one female bot. The
+// lines are short and in Roman script, so a screen reader reads them the
+// way the player would say them.
+var BOT_PERSONAS={
+  rajasthan:[{n:'Surajmal',g:'m'},{n:'Dungarmal',g:'m'},{n:'Ramniwas',g:'m'},{n:'Rampyari',g:'f'}],
+  punjab:[{n:'Gurpreet',g:'m'},{n:'Harpreet',g:'f'},{n:'Gurmukh',g:'m'},{n:'Jaspreet',g:'f'}],
+  gujarat:[{n:'Jayesh',g:'m'},{n:'Hetal',g:'f'},{n:'Bhavesh',g:'m'},{n:'Kinjal',g:'f'}],
+  maharashtra:[{n:'Sachin',g:'m'},{n:'Snehal',g:'f'},{n:'Ganesh',g:'m'},{n:'Manisha',g:'f'}],
+  kerala:[{n:'Unnikrishnan',g:'m'},{n:'Lakshmi',g:'f'},{n:'Rajeevan',g:'m'},{n:'Anitha',g:'f'}],
+  madhya_pradesh:[{n:'Rameshwar',g:'m'},{n:'Sushma',g:'f'},{n:'Babulal',g:'m'},{n:'Kamla',g:'f'}],
+  west_bengal:[{n:'Subhash',g:'m'},{n:'Rina',g:'f'},{n:'Debashish',g:'m'},{n:'Mousumi',g:'f'}],
+  tamil_nadu:[{n:'Murugan',g:'m'},{n:'Kavitha',g:'f'},{n:'Selvam',g:'m'},{n:'Revathi',g:'f'}],
+  uttarakhand:[{n:'Devendra',g:'m'},{n:'Sunita',g:'f'},{n:'Mahesh',g:'m'},{n:'Hema',g:'f'}],
+  uttar_pradesh:[{n:'Ramsevak',g:'m'},{n:'Kaushalya',g:'f'},{n:'Shivkumar',g:'m'},{n:'Guddi',g:'f'}],
+  chhattisgarh:[{n:'Bhuneshwar',g:'m'},{n:'Saraswati',g:'f'},{n:'Tirath',g:'m'},{n:'Phulmati',g:'f'}],
+  haryana:[{n:'Joginder',g:'m'},{n:'Santosh',g:'f'},{n:'Balbir',g:'m'},{n:'Suman',g:'f'}]
+};
 
-function bwait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+var BOT_VOICE={
+  rajasthan:{
+    good:['Khamma ghani sa, maza aa gayo!','Bhalai hoye, ram ram!','Mharo din ban gayo sa!'],
+    bad:['He mhara Ram ji...','Arre ram, yo kya huyo?','Mharo dil dukhyo sa.'],
+    own:['Ya property manne ghane time baad visit kari hai.','Apni hi jagah, kya baat hai sa.'],
+    big:['Aaj to mharo din ban gayo sa!','He mhara Ram ji, kya baat hai!']
+  },
+  punjab:{
+    good:['Balle balle, kya baat hai!','Ek hi kitaab, chak de phatte!','Marmoj, bahut badhiya.'],
+    bad:['Laaparwah... ki kariye.','Ho gaya yaar, dil tut gaya.','Ek hi kitaab, ki hoya?'],
+    own:['Eh apni property te bahut chira baad aaya haan.','Apni hi jagah, badhiya lagda.'],
+    big:['Balle balle, vadda khel ho gaya!','Chak de phatte, vadhia!']
+  },
+  gujarat:{
+    good:['Bahu saras!','Kem cho, majama!','Wah, aavi j chhaan!'],
+    bad:['Arre bhai, aa to kharab thai gayu.','Bhagwan jane su thase.','Aavu to thatu ja re bhai.'],
+    own:['Aa mari property che, ghane samay pachhi aavyo chhu.','Potani jagah, bahu saras lage.'],
+    big:['Aa to bahu motu kaam thai gayu!','Majama, ekdum majama!']
+  },
+  maharashtra:{
+    good:['Bhari ekdum!','Kya baat, mast!','Chhan khelu ahes!'],
+    bad:['Arre deva, aata kay?','Haar manaycha nahi.','Kahi tari chalaycha.'],
+    own:['Hi majhi property, khup divsanantr bhetli.','Aplya jagahivar, bhari vatte.'],
+    big:['Hi tar khup mothi goshta zali!','Bhari, ekdum bhari!']
+  },
+  kerala:{
+    good:['Adipoli!','Kidu, super aayi!','Sheriyanu!'],
+    bad:['Ente daivame...','Ayyo, vishamam aayi.','Kuzhappam aanu.'],
+    own:['Ithu ente property aanu, valare naalukalkku shesham ethi.','Swantham sthalathu, oru santhosham.'],
+    big:['Ithu valiya kaaryam aanu!','Adipoli, kidu!']
+  },
+  madhya_pradesh:{
+    good:['Arre wah, kya baat hai!','Sahi hai bhai!','Maza aa gaya!'],
+    bad:['Arre ram, ye kya hua?','Dil dukh gaya bhai.','Koi baat nahi, aage dekhte hain.'],
+    own:['Ye meri property hai, bahut din baad aaya hoon.','Apni hi jagah, achha lagta hai.'],
+    big:['Arre wah, badi baat ho gayi!','Kya baat hai, maza aa gaya!']
+  },
+  west_bengal:{
+    good:['Darun!','Bhalo khel!','Ki moja!'],
+    bad:['Ma go, ki holo!','Ei je, kharap hoye gelo.','Mon kharap hoye gelo.'],
+    own:['Eta amar property, onek din por elam.','Nijer jayga, bhalo lage.'],
+    big:['Eta to boro byapar!','Darun, khub bhalo!']
+  },
+  tamil_nadu:{
+    good:['Semma!','Nalla irukku!','Super da!'],
+    bad:['Aiyo, enna aachu!','Ada paavi, pochu.','Kastama irukku.'],
+    own:['Ithu en property, romba naal kazhichu vandhen.','Sondha idam, santhosham.'],
+    big:['Ithu periya vishayam da!','Semma, super!']
+  },
+  uttarakhand:{
+    good:['Bhal! Kya baat chha!','Bahut badhiya ho gayo!','Maza aa gayo bhula!'],
+    bad:['Arre re, kya huyo?','Dil dukhi ho gayo.','Koi baat nahi, aage dekhu.'],
+    own:['Ye mhari property chha, ghani din baad aayo.','Apni jagah, bhal lagyo.'],
+    big:['Ye to badi baat chha!','Bhal, ekdum bhal!']
+  },
+  uttar_pradesh:{
+    good:['Bauji, kya baat ba!','Badiya ba bhai!','Ee to mast ba!'],
+    bad:['Ee ka hoya bhai?','Arre bhai, dil dukh gel ba.','Koi baat na, aage dekhi.'],
+    own:['Ee hamri property ba, bahut din baad aaili.','Apni hi jagah, badhiya lagela.'],
+    big:['Ee to badi baat ba!','Bauji, mast ba!']
+  },
+  chhattisgarh:{
+    good:['Badiya ba!','Mor bhai, kya baat ba!','Mast khel!'],
+    bad:['Ae re, kaisan hoge?','Mor bhai, dukh lagis.','Koi baat na, aage dekhv.'],
+    own:['Ye mor property haye, bahut din baad aayen.','Apna jagah, badhiya lage.'],
+    big:['Ye to badi baat haye!','Ek number, badiya!']
+  },
+  haryana:{
+    good:['Ghani badhiya!','Mast khel hai bhai!','Bhai kya baat hai!'],
+    bad:['Arre bhai, kya ho gaya?','Manne dukh hoya bhai.','Koi na, aage dekhan ge.'],
+    own:['Ye meri property se, bahut din baad aaya hoon.','Apni jagah pe, mast lagta hai.'],
+    big:['Ye to badi baat se!','Ghani badhiya, mast!']
+  }
+};
 
-function botStop(){
-  if(botTimer){clearTimeout(botTimer);botTimer=null;}
-  if(botWatchTimer){clearInterval(botWatchTimer);botWatchTimer=null;}
-  botBusy=false;botSchedKey=null;
+// Next unused name for this board, in the order the state's list gives.
+function botNextPersona(boardId,usedNames){
+  var list=BOT_PERSONAS[boardId]||BOT_PERSONAS.rajasthan;
+  var used=usedNames||[];
+  for(var i=0;i<list.length;i++){
+    if(used.indexOf(String(list[i].n).toLowerCase())<0)return list[i];
+  }
+  return null;
+}
+function botMakePlayer(boardId,persona,level,colorIndex){
+  var id='bot'+uid();
+  return {
+    id:id,name:persona.n,gender:persona.g,state:boardId||'rajasthan',
+    color:PCOLORS[(colorIndex||1)%PCOLORS.length],
+    money:START_MONEY,position:0,properties:[],turns:0,bankrupt:false,
+    isBot:true,botLevel:level||'normal',spoke:0
+  };
 }
 
-function botSchedule(delay){
-  if(botTimer)clearTimeout(botTimer);
-  botTimer=setTimeout(botStep,delay||900);
+// A bot's chat message. It is written to the room chat exactly like a human's
+// message, so it is announced through the same path and shows up in the chat
+// dialog the same way. A room-wide gap keeps the bots quiet most of the time
+// and stops two bots from talking at once.
+var BOT_CHAT_GAP_MS=22000;
+function botChatClaim(gid){
+  return new Promise(function(resolve){
+    try{
+      R('games/'+gid+'/botChatAt').transaction(function(c){
+        var now=Date.now();
+        if(typeof c==='number'&&now-c<BOT_CHAT_GAP_MS)return; // too soon, stay quiet
+        return now;
+      },function(err,committed){resolve(!err&&!!committed);});
+    }catch(e){resolve(false);}
+  });
 }
-
-// Called on every room update. Only a fresh bot turn schedules anything, so
-// chat and money updates do not keep pushing the bot's turn back.
-function botMaybe(){
-  if(!myGid||!gs||gs.status!=='playing')return;
-  var cur=gs.players&&gs.players[gs.currentTurn];
-  if(!cur||!cur.isBot||cur.bankrupt)return;
-  var key=String(gs.currentTurn)+':'+String(gs.lastUpdated||0);
-  if(key===botSchedKey)return;
-  botSchedKey=key;
-  botSchedule(1000);
-}
-
-// If the client that took the bot's turn closes mid-turn, the room would
-// wait forever. This wakes the turn up again once it has been stuck a while.
-function botStartWatch(){
-  if(botWatchTimer)clearInterval(botWatchTimer);
-  botWatchTimer=setInterval(function(){
-    if(!myGid||!gs||gs.status!=='playing'||botBusy)return;
-    var cur=gs.players&&gs.players[gs.currentTurn];
-    if(!cur||!cur.isBot||cur.bankrupt)return;
-    if(Date.now()-(gs.lastUpdated||0)<12000)return;
-    botSchedKey=null;botMaybe();
-  },8000);
-}
-
-function botStep(){
-  botTimer=null;
-  if(botBusy)return;
-  if(!myGid||!gs||gs.status!=='playing')return;
-  var gid=myGid;
-  var botId=gs.currentTurn;
-  var cur=gs.players&&gs.players[botId];
-  if(!cur||!cur.isBot||cur.bankrupt)return;
-  var stamp=String(gs.lastUpdated||gs.createdAt||0);
-  botBusy=true;
+async function botSpeak(gid,botId,kind,prob){
+  if(prob!==undefined&&Math.random()>prob)return false;
+  if(!(await botChatClaim(gid)))return false;
+  var s=await fGet('games/'+gid+'/players/'+botId);
+  var bot=s.val();
+  if(!bot||!bot.isBot)return false;
+  var v=BOT_VOICE[bot.state]||BOT_VOICE.rajasthan;
+  var pool=v[kind]||v.good;
+  if(!pool||!pool.length)return false;
+  var line=pool[Math.floor(Math.random()*pool.length)];
   try{
-    R('games/'+gid+'/botClaim').transaction(function(c){
-      if(c&&c.stamp===stamp&&(Date.now()-(c.at||0))<15000)return; // someone else has this turn
-      return {stamp:stamp,by:myId,at:Date.now()};
-    },function(err,committed){
-      if(err||!committed){botBusy=false;botSchedule(8000);return;}
-      botPlayTurn(gid,botId,stamp).then(function(){
-        botBusy=false;botSchedKey=null;botSchedule(1200);
-      },function(){
-        botBusy=false;botSchedule(4000);
-      });
-    });
-  }catch(e){botBusy=false;}
+    await fSet('games/'+gid+'/chat/m'+uid(),{sender:bot.name,text:line,sys:false,ts:Date.now(),pid:botId});
+  }catch(e){return false;}
+  return true;
+}
+// A bot reacting to what the human just did: one of the room's bots answers.
+async function botReactToHuman(kind,prob){
+  if(!myGid||!gs||!gs.players)return;
+  var ids=Object.keys(gs.players).filter(function(k){
+    return gs.players[k]&&gs.players[k].isBot&&!gs.players[k].bankrupt;
+  });
+  if(!ids.length)return;
+  await botSpeak(myGid,ids[Math.floor(Math.random()*ids.length)],kind,prob);
+}
+// Does this bot now own a whole colour group?
+function botHasSet(gd,botId,color){
+  var ids=[];
+  cells.forEach(function(c,i){if(c.type==='property'&&c.color===color)ids.push(i);});
+  if(ids.length<2)return false;
+  return ids.every(function(i){var pr=gd.properties&&gd.properties[i];return pr&&pr.ownerId===botId;});
 }
 
 // ── what the bot knows about the board ────────────────────────
@@ -2571,6 +2686,7 @@ async function botEvent(gid,botId,nm,level){
   var da=amount>=0?'+RS'+amount:'-RS'+Math.abs(amount);
   var t=nm+' got a random event. '+plain(ev.text)+' ('+da+')';
   sayTo('event',t,t,amount>=0?'bonus':'tax');
+  if(amount>=500){await bwait(700);await botSpeak(gid,botId,'big',0.7);}
   await bwait(900);
   var nowMe=(await fGet('games/'+gid+'/players/'+botId)).val()||{money:0};
   if((nowMe.money||0)<=0)await botBankrupt(gid,botId,nm);
@@ -2591,6 +2707,10 @@ async function botProperty(gid,botId,nm,level,pos,cell,gd){
       await fSet('games/'+gid+'/players/'+botId+'/properties',op);
       var t=nm+' bought '+cell.name+' for '+cell.price+' rupees.';
       sayTo('buy',t,t,'prop');
+      await bwait(700);
+      var nowGd=(await fGet('games/'+gid)).val()||gd;
+      if(cell.type==='property'&&botHasSet(nowGd,botId,cell.color))await botSpeak(gid,botId,'big',0.85);
+      else await botSpeak(gid,botId,'good',0.45);
     }else{
       var t2=nm+' skipped buying '+cell.name+'.';
       sayTo('skip',t2,t2,'');
@@ -2600,6 +2720,8 @@ async function botProperty(gid,botId,nm,level,pos,cell,gd){
   if(prop.ownerId===botId){
     var t3=nm+' landed on their own property, '+cell.name+'.';
     sayTo('own',t3,t3,'');
+    await bwait(600);
+    await botSpeak(gid,botId,'own',0.7);
     return;
   }
   var os=await fGet('games/'+gid+'/players/'+prop.ownerId);
@@ -2682,9 +2804,46 @@ async function botPlayTurn(gid,botId,stamp){
   await fUpd('games/'+gid+'/players/'+botId,{position:pos,money:money,turns:(bot.turns||0)+1});
   await bwait(2800);
   await botLand(gid,botId,nm,level,pos,cell);
-  await bwait(2200);
+  await bwait(1500);
   await botNextTurn(gid,botId);
 }
+
+// Add or remove a bot in the waiting room, before the game starts.
+async function addBotNow(){
+  if(!myGid||!isHost||!gs)return;
+  if(gs.status!=='waiting'){announce('The game has already started. A bot can only be added before it starts.');return;}
+  var ps=await fGet('games/'+myGid+'/players');
+  var all=ps.val()||{};
+  var ids=Object.keys(all);
+  if(ids.length>=6){announce('The room is full. Six players at most.');return;}
+  var used=ids.map(function(k){return String((all[k]&&all[k].name)||'').toLowerCase();});
+  var boardId=gs.boardId||'rajasthan';
+  var persona=botNextPersona(boardId,used);
+  if(!persona){announce('Every bot name for this state is already in the room.');return;}
+  var level='normal';
+  try{level=G('inp-wr-botlevel').value||'normal';}catch(e){}
+  var rec=botMakePlayer(boardId,persona,level,ids.length);
+  await fSet('games/'+myGid+'/players/'+rec.id,rec);
+  touchActivity();
+  announce(rec.name+' the bot joined the room, '+BOT_LEVELS[level]+' difficulty. '+(ids.length)+' players ready.');
+}
+
+async function removeBotNow(){
+  if(!myGid||!isHost||!gs)return;
+  if(gs.status!=='waiting'){announce('The game has already started. A bot can only be removed before it starts.');return;}
+  var ps=await fGet('games/'+myGid+'/players');
+  var all=ps.val()||{};
+  var bots=Object.keys(all).filter(function(k){return all[k]&&all[k].isBot;});
+  if(!bots.length){announce('There is no bot in the room.');return;}
+  var last=bots[bots.length-1];
+  var nm=(all[last]&&all[last].name)||'The bot';
+  await fDel('games/'+myGid+'/players/'+last);
+  touchActivity();
+  announce(nm+' was removed from the room.');
+}
+
+G('btn-add-bot').addEventListener('click',addBotNow);
+G('btn-remove-bot').addEventListener('click',removeBotNow);
 
 // Host can change the difficulty of the bots in the waiting room.
 G('inp-wr-botlevel').addEventListener('change',async function(){
