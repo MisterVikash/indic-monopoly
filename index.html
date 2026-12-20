@@ -338,6 +338,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
       <option value="1" selected>1 bot</option>
       <option value="2">2 bots</option>
       <option value="3">3 bots</option>
+      <option value="4">4 bots</option>
     </select>
     <label for="inp-botlevel">Bot difficulty</label>
     <select id="inp-botlevel">
@@ -345,7 +346,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
       <option value="normal" selected>Normal</option>
       <option value="hard">Hard</option>
     </select>
-    <p id="bot-hint" style="color:rgba(255,255,255,.4);font-size:.75rem;line-height:1.5;margin:-4px 0 14px">A bot takes its own turn and announces everything it does, the same way you hear your own. You can change its difficulty in the waiting room.</p>
+    <p id="bot-hint" style="color:rgba(255,255,255,.4);font-size:.75rem;line-height:1.5;margin:-4px 0 14px">Bots are named for the state of the board you pick, and each one plays its own way. A bot takes its own turn and announces everything it does, the same way you hear your own. You can add or remove bots and change their difficulty in the waiting room.</p>
     <div class="mrow">
       <button class="btn-s" id="btn-cancel-create">Cancel</button>
       <button class="btn-p" id="btn-do-create">Create Game &rarr;</button>
@@ -2339,78 +2340,89 @@ var BOT_PERSONAS={
   haryana:[{n:'Joginder',g:'m'},{n:'Santosh',g:'f'},{n:'Balbir',g:'m'},{n:'Suman',g:'f'}]
 };
 
+// Four bots per state, and inside a state each one plays its own game.
+// Position in the list decides the style, so no two bots from the same state
+// play the same way; bots from different states may share a style.
+var BOT_STYLE_LIST=['aggressive','saver','setter','closer'];
+var BOT_STYLE_NAMES={
+  aggressive:'buys fast and keeps little cash',
+  saver:'hoards cash and waits',
+  setter:'chases full colour sets',
+  closer:'waits, then buys hard at the end'
+};
+
 var BOT_VOICE={
   rajasthan:{
-    good:['Khamma ghani sa, maza aa gayo!','Bhalai hoye, ram ram!','Mharo din ban gayo sa!'],
-    bad:['He mhara Ram ji...','Arre ram, yo kya huyo?','Mharo dil dukhyo sa.'],
-    own:['Ya property manne ghane time baad visit kari hai.','Apni hi jagah, kya baat hai sa.'],
-    big:['Aaj to mharo din ban gayo sa!','He mhara Ram ji, kya baat hai!']
+    good:['Khamma ghani sa, maza aa gayo!','Bhalai hoye, ram ram!','Mharo din ban gayo sa!','Kya baat hai sa, lajabab!'],
+    bad:['He mhara Ram ji...','Arre ram, yo kya huyo?','Mharo dil dukhyo sa.','Ab kai karein sa, ram ram.'],
+    own:['Ya property manne ghane time baad visit kari hai.','Apni hi jagah, kya baat hai sa.','Mhara ghar hi lagyo ya jagah.','Apni property, mhara mann lagyo.'],
+    big:['Aaj to mharo din ban gayo sa!','He mhara Ram ji, kya baat hai!','Yo to mhara sabse bado din hai!','Khamma ghani, maza aa gayo!']
   },
   punjab:{
-    good:['Balle balle, kya baat hai!','Ek hi kitaab, chak de phatte!','Marmoj, bahut badhiya.'],
-    bad:['Laaparwah... ki kariye.','Ho gaya yaar, dil tut gaya.','Ek hi kitaab, ki hoya?'],
-    own:['Eh apni property te bahut chira baad aaya haan.','Apni hi jagah, badhiya lagda.'],
-    big:['Balle balle, vadda khel ho gaya!','Chak de phatte, vadhia!']
+    good:['Balle balle, kya baat hai!','Ek hi kitaab, chak de phatte!','Marmoj, bahut badhiya.','Shabaash, sahi khel hai.'],
+    bad:['Laaparwah... ki kariye.','Ho gaya yaar, dil tut gaya.','Ek hi kitaab, ki hoya?','Chhadd yaar, agla vaari dekhange.'],
+    own:['Eh apni property te bahut chira baad aaya haan.','Apni hi jagah, badhiya lagda.','Eh apna ghar warga lagda.','Apni jagah te aa ke khushi hoyi.'],
+    big:['Balle balle, vadda khel ho gaya!','Chak de phatte, vadhia!','Eh taan bahut vadda kamm ho gaya!','Shabaash, kya baat hai!']
   },
   gujarat:{
-    good:['Bahu saras!','Kem cho, majama!','Wah, aavi j chhaan!'],
-    bad:['Arre bhai, aa to kharab thai gayu.','Bhagwan jane su thase.','Aavu to thatu ja re bhai.'],
-    own:['Aa mari property che, ghane samay pachhi aavyo chhu.','Potani jagah, bahu saras lage.'],
-    big:['Aa to bahu motu kaam thai gayu!','Majama, ekdum majama!']
+    good:['Bahu saras!','Kem cho, majama!','Wah, aavi j chhaan!','Ame to jitvani chhie!'],
+    bad:['Arre bhai, aa to kharab thai gayu.','Bhagwan jane su thase.','Aavu to thatu ja re bhai.','Haalo, koi vaandho nahi.'],
+    own:['Aa mari property che, ghane samay pachhi aavyo chhu.','Potani jagah, bahu saras lage.','Aa to ghar jevu lage chhe.','Mari jagah, mann rahi gayu.'],
+    big:['Aa to bahu motu kaam thai gayu!','Majama, ekdum majama!','Aavi to badhi game j na thay!','Wah, aavi j chhaan!']
   },
   maharashtra:{
-    good:['Bhari ekdum!','Kya baat, mast!','Chhan khelu ahes!'],
-    bad:['Arre deva, aata kay?','Haar manaycha nahi.','Kahi tari chalaycha.'],
-    own:['Hi majhi property, khup divsanantr bhetli.','Aplya jagahivar, bhari vatte.'],
-    big:['Hi tar khup mothi goshta zali!','Bhari, ekdum bhari!']
+    good:['Bhari ekdum!','Kya baat, mast!','Chhan khelu ahes!','Wah wah, majja aali!'],
+    bad:['Arre deva, aata kay?','Haar manaycha nahi.','Kahi tari chalaycha.','Ata thoda kalji ghe.'],
+    own:['Hi majhi property, khup divsanantr bhetli.','Aplya jagahivar, bhari vatte.','Hi jagah ghar sarkhi vatte.','Aplya jagahivar aalo, chhan vatte.'],
+    big:['Hi tar khup mothi goshta zali!','Bhari, ekdum bhari!','Itheparyant khoop chhan khel zala!','Wah, majja aali!']
   },
   kerala:{
-    good:['Adipoli!','Kidu, super aayi!','Sheriyanu!'],
-    bad:['Ente daivame...','Ayyo, vishamam aayi.','Kuzhappam aanu.'],
-    own:['Ithu ente property aanu, valare naalukalkku shesham ethi.','Swantham sthalathu, oru santhosham.'],
-    big:['Ithu valiya kaaryam aanu!','Adipoli, kidu!']
+    good:['Adipoli!','Kidu, super aayi!','Sheriyanu!','Ithu kollam!'],
+    bad:['Ente daivame...','Ayyo, vishamam aayi.','Kuzhappam aanu.','Kooduthal sradhikkam.'],
+    own:['Ithu ente property aanu, valare naalukalkku shesham ethi.','Swantham sthalathu, oru santhosham.','Ithu ente veedu pole aanu.','Ente sthalathu ethi, santhosham.'],
+    big:['Ithu valiya kaaryam aanu!','Adipoli, kidu!','Ithu vare kanda ettavum valiya nedithu!','Kidu, valare santhosham!']
   },
   madhya_pradesh:{
-    good:['Arre wah, kya baat hai!','Sahi hai bhai!','Maza aa gaya!'],
-    bad:['Arre ram, ye kya hua?','Dil dukh gaya bhai.','Koi baat nahi, aage dekhte hain.'],
-    own:['Ye meri property hai, bahut din baad aaya hoon.','Apni hi jagah, achha lagta hai.'],
-    big:['Arre wah, badi baat ho gayi!','Kya baat hai, maza aa gaya!']
+    good:['Arre wah, kya baat hai!','Sahi hai bhai!','Maza aa gaya!','Bahut badhiya!'],
+    bad:['Arre ram, ye kya hua?','Dil dukh gaya bhai.','Koi baat nahi, aage dekhte hain.','Thoda dhyaan se khelo.'],
+    own:['Ye meri property hai, bahut din baad aaya hoon.','Apni hi jagah, achha lagta hai.','Apna ghar jaisa lagta hai.','Apni jagah par, sukoon milta hai.'],
+    big:['Arre wah, badi baat ho gayi!','Kya baat hai, maza aa gaya!','Aaj to kamaal ho gaya!','Sahi khel, bahut badhiya!']
   },
   west_bengal:{
-    good:['Darun!','Bhalo khel!','Ki moja!'],
-    bad:['Ma go, ki holo!','Ei je, kharap hoye gelo.','Mon kharap hoye gelo.'],
-    own:['Eta amar property, onek din por elam.','Nijer jayga, bhalo lage.'],
-    big:['Eta to boro byapar!','Darun, khub bhalo!']
+    good:['Darun!','Bhalo khel!','Ki moja!','Wah, darun hoyeche!'],
+    bad:['Ma go, ki holo!','Ei je, kharap hoye gelo.','Mon kharap hoye gelo.','Kichu kore na, aro khelbo.'],
+    own:['Eta amar property, onek din por elam.','Nijer jayga, bhalo lage.','Nijer bari mone hoy.','Nijer jaygay eshe bhalo lagche.'],
+    big:['Eta to boro byapar!','Darun, khub bhalo!','Eto bhalo khel age dekhi ni!','Ki moja, darun!']
   },
   tamil_nadu:{
-    good:['Semma!','Nalla irukku!','Super da!'],
-    bad:['Aiyo, enna aachu!','Ada paavi, pochu.','Kastama irukku.'],
-    own:['Ithu en property, romba naal kazhichu vandhen.','Sondha idam, santhosham.'],
-    big:['Ithu periya vishayam da!','Semma, super!']
+    good:['Semma!','Nalla irukku!','Super da!','Adipoli da!'],
+    bad:['Aiyo, enna aachu!','Ada paavi, pochu.','Kastama irukku.','Paravala, next turn paakalam.'],
+    own:['Ithu en property, romba naal kazhichu vandhen.','Sondha idam, santhosham.','En veedu pola irukku.','Sondha idathula irukken, nalla irukku.'],
+    big:['Ithu periya vishayam da!','Semma, super!','Ithu varaikkum ithu pola paathadhe illa!','Nalla irukku, semma!']
   },
   uttarakhand:{
-    good:['Bhal! Kya baat chha!','Bahut badhiya ho gayo!','Maza aa gayo bhula!'],
-    bad:['Arre re, kya huyo?','Dil dukhi ho gayo.','Koi baat nahi, aage dekhu.'],
-    own:['Ye mhari property chha, ghani din baad aayo.','Apni jagah, bhal lagyo.'],
-    big:['Ye to badi baat chha!','Bhal, ekdum bhal!']
+    good:['Bhal! Kya baat chha!','Bahut badhiya ho gayo!','Maza aa gayo bhula!','Sahi kaam karyo!'],
+    bad:['Arre re, kya huyo?','Dil dukhi ho gayo.','Koi baat nahi, aage dekhu.','Thoda dhyan se khelo bhula.'],
+    own:['Ye mhari property chha, ghani din baad aayo.','Apni jagah, bhal lagyo.','Apna ghar jaso lagyo.','Apni jagah ma, sukoon milo.'],
+    big:['Ye to badi baat chha!','Bhal, ekdum bhal!','Aaj to kamaal ho gayo!','Bahut bhal khel karyo!']
   },
   uttar_pradesh:{
-    good:['Bauji, kya baat ba!','Badiya ba bhai!','Ee to mast ba!'],
-    bad:['Ee ka hoya bhai?','Arre bhai, dil dukh gel ba.','Koi baat na, aage dekhi.'],
-    own:['Ee hamri property ba, bahut din baad aaili.','Apni hi jagah, badhiya lagela.'],
-    big:['Ee to badi baat ba!','Bauji, mast ba!']
+    good:['Bauji, kya baat ba!','Badiya ba bhai!','Ee to mast ba!','Sab badhiya ba!'],
+    bad:['Ee ka hoya bhai?','Arre bhai, dil dukh gel ba.','Koi baat na, aage dekhi.','Thoda dhiraj rakhi.'],
+    own:['Ee hamri property ba, bahut din baad aaili.','Apni hi jagah, badhiya lagela.','Apna ghar jaisan lagela.','Apni jagah pe, chain milela.'],
+    big:['Ee to badi baat ba!','Bauji, mast ba!','Aaj to kamaal ho gel ba!','Bahut badhiya khel ba!']
   },
   chhattisgarh:{
-    good:['Badiya ba!','Mor bhai, kya baat ba!','Mast khel!'],
-    bad:['Ae re, kaisan hoge?','Mor bhai, dukh lagis.','Koi baat na, aage dekhv.'],
-    own:['Ye mor property haye, bahut din baad aayen.','Apna jagah, badhiya lage.'],
-    big:['Ye to badi baat haye!','Ek number, badiya!']
+    good:['Badiya ba!','Mor bhai, kya baat ba!','Mast khel!','Ek number ba!'],
+    bad:['Ae re, kaisan hoge?','Mor bhai, dukh lagis.','Koi baat na, aage dekhv.','Thoda samjha ke khelv.'],
+    own:['Ye mor property haye, bahut din baad aayen.','Apna jagah, badhiya lage.','Apna ghar jaisan lage.','Apna jagah ma, chain mile.'],
+    big:['Ye to badi baat haye!','Ek number, badiya!','Aaj to kamaal ho gis!','Bahut badhiya khel haye!']
   },
   haryana:{
-    good:['Ghani badhiya!','Mast khel hai bhai!','Bhai kya baat hai!'],
-    bad:['Arre bhai, kya ho gaya?','Manne dukh hoya bhai.','Koi na, aage dekhan ge.'],
-    own:['Ye meri property se, bahut din baad aaya hoon.','Apni jagah pe, mast lagta hai.'],
-    big:['Ye to badi baat se!','Ghani badhiya, mast!']
+    good:['Ghani badhiya!','Mast khel hai bhai!','Bhai kya baat hai!','Ee to badhiya ho gaya!'],
+    bad:['Arre bhai, kya ho gaya?','Manne dukh hoya bhai.','Koi na, aage dekhan ge.','Thoda sambhal ke khelo.'],
+    own:['Ye meri property se, bahut din baad aaya hoon.','Apni jagah pe, mast lagta hai.','Apna ghar jisa lagta hai.','Apni jagah pe, sukoon milta hai.'],
+    big:['Ye to badi baat se!','Ghani badhiya, mast!','Aaj to kamaal ho gaya bhai!','Bhai, kya khel hai!']
   }
 };
 
@@ -2425,11 +2437,17 @@ function botNextPersona(boardId,usedNames){
 }
 function botMakePlayer(boardId,persona,level,colorIndex){
   var id='bot'+uid();
+  var state=boardId||'rajasthan';
+  var list=BOT_PERSONAS[state]||BOT_PERSONAS.rajasthan;
+  var idx=0;
+  for(var i=0;i<list.length;i++){if(list[i].n===persona.n)idx=i;}
   return {
-    id:id,name:persona.n,gender:persona.g,state:boardId||'rajasthan',
+    id:id,name:persona.n,gender:persona.g,state:state,
+    style:BOT_STYLE_LIST[idx%BOT_STYLE_LIST.length],
+    lineIdx:idx,
     color:PCOLORS[(colorIndex||1)%PCOLORS.length],
     money:START_MONEY,position:0,properties:[],turns:0,bankrupt:false,
-    isBot:true,botLevel:level||'normal',spoke:0
+    isBot:true,botLevel:level||'normal'
   };
 }
 
@@ -2438,6 +2456,7 @@ function botMakePlayer(boardId,persona,level,colorIndex){
 // dialog the same way. A room-wide gap keeps the bots quiet most of the time
 // and stops two bots from talking at once.
 var BOT_CHAT_GAP_MS=22000;
+var botLines={};
 function botChatClaim(gid){
   return new Promise(function(resolve){
     try{
@@ -2458,7 +2477,11 @@ async function botSpeak(gid,botId,kind,prob){
   var v=BOT_VOICE[bot.state]||BOT_VOICE.rajasthan;
   var pool=v[kind]||v.good;
   if(!pool||!pool.length)return false;
-  var line=pool[Math.floor(Math.random()*pool.length)];
+  // every bot starts at its own place in the list and moves on from there,
+  // so two bots of one state never say the same line at the same time
+  var n=(botLines[botId]||0);
+  botLines[botId]=n+1;
+  var line=pool[((bot.lineIdx||0)+n)%pool.length];
   try{
     await fSet('games/'+gid+'/chat/m'+uid(),{sender:bot.name,text:line,sys:false,ts:Date.now(),pid:botId});
   }catch(e){return false;}
@@ -2544,25 +2567,38 @@ function botDecideBuy(gd,bot,cell,level){
   if(money<price)return {buy:false,why:'no cash'};
   var gi=botGroupInfo(gd,cell,bot.id);
   var score=price>0?((cell.rent||0)/price*100):0;
+  var setB=0,blockB=0;
   if(gi&&gi.size>1&&cell.type==='property'){
-    if(level==='normal'){
-      score+=6*gi.mine;
-      if(gi.mine===gi.size-1)score+=6;
-      if(gi.others===gi.size-1)score+=4;
-    }else if(level==='hard'){
-      score+=9*gi.mine;
-      if(gi.mine===gi.size-1)score+=10;
-      if(gi.others===gi.size-1)score+=12;
-      else if(gi.others>0)score+=4;
+    if(level==='easy'){
+      // easy still notices a set, it just reads the board badly
+      setB=2*gi.mine+(gi.mine===gi.size-1?2:0);
+      blockB=(gi.others===gi.size-1)?2:0;
+    }else if(level==='normal'){
+      setB=6*gi.mine+(gi.mine===gi.size-1?6:0);
+      blockB=(gi.others===gi.size-1)?4:0;
+    }else{
+      setB=9*gi.mine+(gi.mine===gi.size-1?10:0);
+      blockB=(gi.others===gi.size-1)?12:(gi.others>0?4:0);
     }
-    // easy reads only the price tag
   }
   var expo=botExposure(gd,bot.id);
-  var late=botUnownedBuyable(gd)<=6;
+  var freeCount=botUnownedBuyable(gd);
+  var late=freeCount<=6;
+  // the bot's own style bends the same judgment: how much cash it holds
+  // back, how much a colour set is worth to it, and when it strikes
+  var st=bot.style||'setter';
+  var mul=1,setMul=1,blockMul=1,thr=0;
+  if(st==='aggressive'){mul=0.55;setMul=0.7;blockMul=0.5;}
+  else if(st==='saver'){mul=1.9;thr=2;}
+  else if(st==='setter'){setMul=1.8;blockMul=1.6;}
+  else if(st==='closer'){if(freeCount>12){mul=1.5;thr=3;}else{mul=0.5;setMul=1.4;}}
+  score+=setB*setMul+blockB*blockMul;
   var reserve,threshold;
   if(level==='easy'){reserve=50;threshold=0;}
   else if(level==='normal'){reserve=Math.max(120,expo);threshold=8;}
   else{reserve=Math.max(150,Math.round(expo*1.3))+(late?80:0);threshold=9;}
+  reserve=Math.max(20,Math.round(reserve*mul));
+  threshold+=thr;
   if(money-price<reserve)return {buy:false,why:'keep cash'};
   if(score<threshold)return {buy:false,why:'not worth it'};
   if(level==='hard'&&expo>0){
@@ -2819,13 +2855,13 @@ async function addBotNow(){
   var used=ids.map(function(k){return String((all[k]&&all[k].name)||'').toLowerCase();});
   var boardId=gs.boardId||'rajasthan';
   var persona=botNextPersona(boardId,used);
-  if(!persona){announce('Every bot name for this state is already in the room.');return;}
+  if(!persona){announce('This state has four bots and all four are already in the room. The room holds six players at most.');return;}
   var level='normal';
   try{level=G('inp-wr-botlevel').value||'normal';}catch(e){}
   var rec=botMakePlayer(boardId,persona,level,ids.length);
   await fSet('games/'+myGid+'/players/'+rec.id,rec);
   touchActivity();
-  announce(rec.name+' the bot joined the room, '+BOT_LEVELS[level]+' difficulty. '+(ids.length)+' players ready.');
+  announce(rec.name+' the bot joined the room. '+BOT_LEVELS[level]+' difficulty, and it '+(BOT_STYLE_NAMES[rec.style]||'plays its own way')+'. '+(ids.length+1)+' players ready.');
 }
 
 async function removeBotNow(){
