@@ -261,6 +261,15 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
     <div style="color:rgba(255,255,255,.42);font-size:.83rem">Board: <strong id="wr-board" style="color:#FF6B00">-</strong></div>
     <div class="room-code" id="wr-code" aria-label="Room code">-</div>
     <div id="wr-pass" style="color:rgba(255,107,0,.7);font-size:.82rem;margin-bottom:6px">Password: <strong id="wr-pass-val">-</strong></div>
+    <div id="wr-invite" style="max-width:520px;margin:4px auto 16px;text-align:left;background:rgba(255,107,0,.08);border:1px solid rgba(255,107,0,.25);border-radius:12px;padding:12px 14px">
+      <label for="inp-wr-link">Invite link</label>
+      <input type="text" id="inp-wr-link" readonly value="" aria-describedby="wr-invite-help" style="font-size:.85rem;letter-spacing:0;font-family:monospace">
+      <div class="mrow" style="max-width:420px;margin:10px auto 0">
+        <button class="btn-s" id="btn-copy-link" type="button">Copy invite link</button>
+        <button class="btn-s" id="btn-share-link" type="button" style="display:none">Share link</button>
+      </div>
+      <p id="wr-invite-help" style="color:rgba(255,255,255,.45);font-size:.75rem;line-height:1.5;margin:8px 0 0">Send this link to a friend on WhatsApp or Telegram. When they open it, they type their name and come straight into this room.</p>
+    </div>
     <div id="wr-players" class="players-row" role="list" aria-label="Players in room"></div>
     <div id="wr-status" class="wr-status">Waiting for players...</div>
     <div id="wr-bots" class="wr-bots" style="display:none">
@@ -332,21 +341,26 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
     <input type="text" id="inp-gpass" placeholder="e.g. 1234" maxlength="6" inputmode="numeric">
     <label for="inp-board">Select Board (State)</label>
     <select id="inp-board"></select>
-    <label for="inp-botcount">Bots in this game</label>
-    <select id="inp-botcount" aria-describedby="bot-hint">
-      <option value="0">No bots</option>
-      <option value="1" selected>1 bot</option>
-      <option value="2">2 bots</option>
-      <option value="3">3 bots</option>
-      <option value="4">4 bots</option>
-    </select>
-    <label for="inp-botlevel">Bot difficulty</label>
-    <select id="inp-botlevel">
-      <option value="easy">Easy</option>
-      <option value="normal" selected>Normal</option>
-      <option value="hard">Hard</option>
-    </select>
-    <p id="bot-hint" style="color:rgba(255,255,255,.4);font-size:.75rem;line-height:1.5;margin:-4px 0 14px">Bots are named for the state of the board you pick, and each one plays its own way. A bot takes its own turn and announces everything it does, the same way you hear your own. You can add or remove bots and change their difficulty in the waiting room.</p>
+    <label for="inp-addbots" style="display:flex;align-items:center;gap:10px;margin-top:4px">
+      <input type="checkbox" id="inp-addbots" aria-describedby="bot-hint" style="width:22px;height:22px;flex:0 0 auto;accent-color:#FF6B00">
+      <span>Add bots to this game (optional)</span>
+    </label>
+    <div id="bot-opts" hidden>
+      <label for="inp-botcount">How many bots</label>
+      <select id="inp-botcount">
+        <option value="1" selected>1 bot</option>
+        <option value="2">2 bots</option>
+        <option value="3">3 bots</option>
+        <option value="4">4 bots</option>
+      </select>
+      <label for="inp-botlevel">Bot difficulty</label>
+      <select id="inp-botlevel">
+        <option value="easy">Easy</option>
+        <option value="normal" selected>Normal</option>
+        <option value="hard">Hard</option>
+      </select>
+    </div>
+    <p id="bot-hint" style="color:rgba(255,255,255,.4);font-size:.75rem;line-height:1.5;margin:8px 0 14px">Leave the tick box empty and no bot joins: the room is only for you and the friends who join it. Tick it and choose how many. Bots are named for the state of the board you pick, and each one plays its own way. A bot takes its own turn and announces everything it does, the same way you hear your own. You can still add or remove bots in the waiting room.</p>
     <div class="mrow">
       <button class="btn-s" id="btn-cancel-create">Cancel</button>
       <button class="btn-p" id="btn-do-create">Create Game &rarr;</button>
@@ -677,6 +691,18 @@ function fOff(p){try{R(p).off();}catch(e){}}
 
 // Utils
 function uid(){return Math.random().toString(36).substr(2,9)+Date.now().toString(36);}
+// A room is named by the first eight characters of its id, in capitals. That
+// same code travels in the invite link, so the link never depends on a path
+// GitHub Pages cannot serve.
+function roomCode(gid){return String(gid||'').substr(0,8).toUpperCase();}
+function normCode(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function joinUrlFor(gid){
+  var base=location.origin+location.pathname;
+  return base+'?join='+roomCode(gid);
+}
+function spellCode(code){
+  return String(code||'').split('').join(' ');
+}
 function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
 var m_esc={'&':'&amp;','<':'&lt;','>':'&gt;'};m_esc['"']='&quot;';m_esc["'"]='&#39;';
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return m_esc[c];});}
@@ -924,8 +950,20 @@ function populateBoards(){
 G('btn-create').addEventListener('click',function(){
   populateBoards();
   G('inp-cname').value='';G('inp-gpass').value='';
+  G('inp-addbots').checked=false;
+  syncBotOpts(true);
   openM('modal-create');focusEl('inp-cname');
 });
+
+// The bot fields only appear once the tick box is ticked. No tick, no bots.
+function syncBotOpts(quiet){
+  var on=!!(G('inp-addbots')&&G('inp-addbots').checked);
+  var box=G('bot-opts');
+  if(box)box.hidden=!on;
+  if(quiet)return;
+  announce(on?'Bots on. Choose how many bots and their difficulty.':'Bots off. This room is only for you and the friends who join it.');
+}
+G('inp-addbots').addEventListener('change',function(){syncBotOpts(false);});
 G('btn-join').addEventListener('click',function(){
   showScreen('screen-lobby');loadLobby();
 });
@@ -952,15 +990,19 @@ G('btn-do-create').addEventListener('click',async function(){
   bd=board;cells=makeCells(board);
   var me={id:myId,name:name,color:PCOLORS[0],money:START_MONEY,position:0,properties:[],turns:0,bankrupt:false};
   var gdata={
-    id:gid,boardId:boardId,boardName:board.name,
+    id:gid,code:roomCode(gid),boardId:boardId,boardName:board.name,
     hostId:myId,hostPass:pass,status:'waiting',
     createdAt:Date.now(),lastActivity:Date.now(),
     players:{},currentTurn:myId,turnIndex:0,playerOrder:[myId]
   };
   gdata.players[myId]=me;
   var botCount=0,botLevel='normal',usedBotNames=[];
-  try{botCount=parseInt(G('inp-botcount').value,10)||0;}catch(e){botCount=0;}
-  try{botLevel=G('inp-botlevel').value||'normal';}catch(e){botLevel='normal';}
+  var wantBots=false;
+  try{wantBots=!!G('inp-addbots').checked;}catch(e){wantBots=false;}
+  if(wantBots){
+    try{botCount=parseInt(G('inp-botcount').value,10)||0;}catch(e){botCount=0;}
+    try{botLevel=G('inp-botlevel').value||'normal';}catch(e){botLevel='normal';}
+  }
   for(var bi=0;bi<botCount;bi++){
     var bp=botNextPersona(boardId,usedBotNames);
     if(!bp)break;
@@ -1202,7 +1244,8 @@ async function loadLobby(){
 }
 
 function openJoinModal(g){
-  joiningG=g;
+  joiningG=g;linkJoinRoom=null;
+  G('btn-do-join').textContent='Request to Join \u2192';
   G('join-info').textContent='Joining '+g.boardName+' game by '+((g.players&&g.hostId&&g.players[g.hostId])?g.players[g.hostId].name:'host');
   G('inp-jname').value='';G('inp-jpass').value='';
   openM('modal-join');focusEl('inp-jname');
@@ -1228,6 +1271,8 @@ G('btn-do-join').addEventListener('click',async function(){
     enterWaiting(joiningG.id,myId,joiningG);
     return;
   }
+
+  if(linkJoinRoom&&linkJoinRoom.id===joiningG.id){joinViaLink(joiningG,name);return;}
 
   // Normal join
   load(true);
@@ -1274,22 +1319,130 @@ G('btn-do-join').addEventListener('click',async function(){
   }
 });
 
+// ── JOINING FROM AN INVITE LINK ───────────────────────────────
+// GitHub Pages only serves static files, so /join=<code> cannot be a real
+// page there. The link carries the room code in the query string instead:
+//   https://mistervikash.github.io/indic-monopoly/?join=AB12CD34
+// The page reads that code on load, finds the room and opens the join dialog.
+// A query string also survives WhatsApp, Telegram and every phone browser.
+var linkJoinRoom=null;
+
+function readJoinCode(){
+  try{
+    var q=new URLSearchParams(location.search);
+    var c=q.get('join')||q.get('room')||q.get('code');
+    if(!c&&location.hash){
+      var m=location.hash.match(/join[=:]?([A-Za-z0-9]+)/);
+      if(m)c=m[1];
+    }
+    return normCode(c);
+  }catch(e){return '';}
+}
+
+function clearJoinParam(){
+  try{if(history.replaceState)history.replaceState(null,'',location.pathname);}catch(e){}
+}
+
+async function startLinkJoin(code){
+  if(!code)return;
+  announce('Opening invite link '+spellCode(code)+'.');
+  var snap=null;
+  try{snap=await fGet('games');}catch(e){snap=null;}
+  var all=(snap&&snap.val())||{};
+  var hit=null;
+  Object.keys(all).forEach(function(id){
+    if(hit)return;
+    var g=all[id];
+    if(!g)return;
+    var gc=normCode(g.code)||roomCode(id);
+    if(gc===code||roomCode(id)===code||normCode(id).substr(0,8)===code)hit=g;
+  });
+  if(!hit){
+    toast('Link not working','This invite link is not active. The room may have closed. Ask your friend for a new link.',null,9000);
+    announceAlert('This invite link is not active. The room may have closed. Ask your friend to send a new invite link.');
+    clearJoinParam();
+    return;
+  }
+  if(hit.status&&hit.status!=='waiting'){
+    toast('Game already started','That game has already started, so a new player cannot join it.',null,9000);
+    announceAlert('That game has already started. A new player cannot join a game in progress. Ask your friend to create a new room.');
+    clearJoinParam();
+    return;
+  }
+  openLinkJoinModal(hit);
+}
+
+function openLinkJoinModal(g){
+  joiningG=g;linkJoinRoom=g;
+  var hn=(g.players&&g.hostId&&g.players[g.hostId])?g.players[g.hostId].name:'your friend';
+  G('join-info').textContent='You are joining '+hn+' room'+(g.boardName?' on the '+g.boardName+' board':'')+'.';
+  G('btn-do-join').textContent='Join room \u2192';
+  G('inp-jname').value='';G('inp-jpass').value='';
+  openM('modal-join');focusEl('inp-jname');
+  announceAlert('Invite link opened. You are joining '+hn+' room. Type your name and press Join room.');
+}
+
+// The link is the invitation, so this path puts the player straight into the
+// room. The lobby path still sends a request the host admits by hand.
+async function joinViaLink(g,name){
+  load(true);
+  try{
+    var s=await fGet('games/'+g.id+'/players');
+    var all=s.val()||{};
+    var ids=Object.keys(all);
+    if(ids.length>=6){
+      load(false);closeM('modal-join');
+      toast('Room full','This room already has six players.',null,7000);
+      announceAlert('This room is full. Six players at most.');
+      return;
+    }
+    myId=uid();myName=name;myGid=g.id;isHost=false;
+    bd=BOARDS.find(function(b){return b.id===g.boardId;})||BOARDS[0];
+    cells=makeCells(bd);
+    var me={id:myId,name:name,color:PCOLORS[ids.length%PCOLORS.length],money:START_MONEY,position:0,properties:[],turns:0,bankrupt:false};
+    await fSet('games/'+g.id+'/players/'+myId,me);
+    await fUpd('games/'+g.id,{lastActivity:Date.now()});
+    closeM('modal-join');load(false);
+    linkJoinRoom=null;
+    clearJoinParam();
+    var fresh=(await fGet('games/'+g.id)).val()||g;
+    var hn=(fresh.players&&fresh.hostId&&fresh.players[fresh.hostId])?fresh.players[fresh.hostId].name:'the host';
+    enterWaiting(g.id,myId,fresh);
+    announce('You are in '+hn+' room. The host starts the game when everyone is in.');
+  }catch(err){
+    load(false);console.error('Link join error:',err);
+    toast('Error','Could not join the room. The invite link may have expired.',null,7000);
+    announceAlert('Could not join the room. The invite link may have expired.');
+  }
+}
+
 // ── WAITING ROOM ──────────────────────────────────────────────
 function enterWaiting(gid,pid,gdata){
+  seatLeaving=false;
   showScreen('screen-waiting');
   startHeartbeat();touchActivity();startCloseWatch();
   G('wr-board').textContent=gdata.boardName;
-  G('wr-code').textContent=gid.substr(0,8).toUpperCase();
+  G('wr-code').textContent=roomCode(gid);
   G('wr-pass-val').textContent=gdata.hostPass||'-';
+  showInvite(gid);
   var sb=G('btn-start-game');
   sb.style.display=isHost?'block':'none';
   sb.disabled=true;sb.textContent='Need 1 more player...';
+  wrSeen={};wrSeenReady=false;
   stopWaiting();
+  announce('Room code '+spellCode(roomCode(gid))+'. The invite link is in the Invite link box. Copy it and send it to a friend on WhatsApp or Telegram, and they come straight into this room.');
   fOn('games/'+gid,function(snap){
     var gd=snap.val();
     if(!gd){onRoomDeleted(gid);return;}
     gs=gd;
     G('wr-board').textContent=gd.boardName;
+    if(gd.hostId&&isHost!==(gd.hostId===pid)){
+      isHost=(gd.hostId===pid);
+      if(isHost){
+        G('btn-start-game').style.display='block';
+        announceAlert('You are now the host of this room. Press Start Game when everyone is in.');
+      }
+    }
     updateWaitingUI(gd,pid);
     if(isHost&&gd.joinRequests){
       Object.keys(gd.joinRequests).forEach(function(rid){
@@ -1311,10 +1464,79 @@ function enterWaiting(gid,pid,gdata){
 
 function stopWaiting(){wrL.forEach(function(g){fOff('games/'+g);});wrL=[];}
 
+// The invite block in the waiting room: the link itself, a copy button, and
+// the phone's own share sheet when the browser has one.
+function showInvite(gid){
+  var inp=G('inp-wr-link');
+  if(inp)inp.value=joinUrlFor(gid);
+  var sh=G('btn-share-link');
+  if(sh)sh.style.display=(navigator.share?'block':'none');
+}
+
+function copyInviteLink(){
+  var inp=G('inp-wr-link');
+  if(!inp||!inp.value)return;
+  var link=inp.value;
+  try{inp.focus();inp.select();}catch(e){}
+  var done=function(){
+    toast('Link copied','Paste it in WhatsApp or Telegram and send it to your friend.',null,5000);
+    announce('Invite link copied. Paste it in WhatsApp or Telegram and send it to your friend.');
+  };
+  var fallback=function(){
+    toast('Copy the link','The link is selected in the Invite link box. Use Copy, then paste it in WhatsApp or Telegram.',null,8000);
+    announce('The link is selected in the Invite link box. Copy it from there and send it to your friend.');
+  };
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(link).then(done,fallback);
+      return;
+    }
+  }catch(e){}
+  var ok=false;
+  try{ok=document.execCommand&&document.execCommand('copy');}catch(e){ok=false;}
+  if(ok)done();else fallback();
+}
+
+function shareInviteLink(){
+  var inp=G('inp-wr-link');
+  if(!inp||!inp.value)return;
+  if(!navigator.share){announce('Sharing is not available here. Press Copy invite link instead.');return;}
+  try{
+    navigator.share({title:'Indic Monopoly',text:'Join my Indic Monopoly game',url:inp.value}).then(function(){
+      announce('Shared.');
+    },function(){
+      announce('Sharing was cancelled. You can still press Copy invite link.');
+    });
+  }catch(e){announce('Sharing is not available here. Press Copy invite link instead.');}
+}
+
+G('btn-copy-link').addEventListener('click',copyInviteLink);
+G('btn-share-link').addEventListener('click',shareInviteLink);
+
+var wrSeen={},wrSeenReady=false;
+// Every arrival and departure is spoken, the same way the game speaks for
+// itself: a blind host hears who came in and who went out.
+function announceRoomChanges(players){
+  var nowIds={};
+  players.forEach(function(p){nowIds[p.id]=p;});
+  if(wrSeenReady){
+    players.forEach(function(p){
+      if(!wrSeen[p.id]){
+        announce(p.name+(p.isBot?' the bot has joined the room. ':' joined the room. ')+players.length+' player'+(players.length===1?'':'s')+' in the room now.');
+      }
+    });
+    Object.keys(wrSeen).forEach(function(id){
+      if(!nowIds[id])announce((wrSeen[id].name||'A player')+' left the room. '+players.length+' player'+(players.length===1?'':'s')+' in the room now.');
+    });
+  }
+  wrSeen=nowIds;wrSeenReady=true;
+}
+
 function updateWaitingUI(gd,pid){
   var list=G('wr-players');list.innerHTML='';
   if(!gd.players)return;
   var players=Object.values(gd.players).filter(Boolean);
+  announceRoomChanges(players);
   players.forEach(function(p){
     var chip=document.createElement('div');chip.className='p-chip';chip.setAttribute('role','listitem');
     chip.innerHTML='<div class="p-av" style="background:'+p.color+'" aria-hidden="true">'+p.name[0].toUpperCase()+'</div>'
@@ -1374,17 +1596,32 @@ G('btn-start-game').addEventListener('click',async function(){
 });
 
 G('btn-leave-wr').addEventListener('click',async function(){
+  var gid=myGid,pid=myId,wasHost=isHost,leaver=myName;
+  var players=(gs&&gs.players)||{};
+  var others=Object.keys(players).filter(function(id){return id!==pid&&players[id];});
   botStop();stopWaiting();stopHeartbeat();stopCloseWatch();clearPresence();detachFeed();
-  if(myGid&&myId){
-    try{await fDel('games/'+myGid+'/players/'+myId);}catch(e){}
-    if(isHost){try{await fDel('games/'+myGid);}catch(e){}}
+  if(gid&&pid){
+    try{await fDel('games/'+gid+'/players/'+pid);}catch(e){}
+    if(wasHost){
+      var next=others.filter(function(id){return players[id]&&!players[id].isBot;})[0]||others[0];
+      if(next){
+        var nextName=(players[next]&&players[next].name)||'Another player';
+        try{await fUpd('games/'+gid,{hostId:next,lastActivity:Date.now()});}catch(e){}
+        try{await fSet('games/'+gid+'/chat/s'+uid(),{sender:'',text:leaver+' left the room. '+nextName+' is now the host.',sys:true,ts:Date.now()});}catch(e){}
+        try{R('games/'+gid+'/events').push({kind:'host',text:leaver+' left the room. '+nextName+' is now the host.',sound:'',actorId:pid,actorName:leaver,ts:Date.now()});}catch(e){}
+      }else{
+        try{await fDel('games/'+gid);}catch(e){}
+      }
+    }
   }
-  myGid=null;myId=null;isHost=false;
+  myGid=null;myId=null;isHost=false;gs=null;
   showScreen('screen-home');
+  announce(others.length?'You left the room. It stays open for the other players.':'You left the room.');
 });
 
 // ── GAME ──────────────────────────────────────────────────────
 function enterGame(gid,pid,gdata){
+  seatLeaving=false;
   showScreen('screen-game');
   startHeartbeat();touchActivity();startCloseWatch();
   chatSeen={};chatPrimed=false;boardBuilt=false;winShown=false;lastMoney=null;
@@ -1398,12 +1635,14 @@ function enterGame(gid,pid,gdata){
   announceAlert('Game started. Seven buttons on this screen: Roll Dice, View Properties, View Unknown Properties, View Your Own Properties, View Cash, Whose Turn It Is, Chat. '
     +(gdata.currentTurn===pid?'It is your turn.':'It is '+((firstP&&firstP.name)||'the other player')+' turn.'));
   focusEl('btn-roll');
-  botSchedKey=null;botStartWatch();botMaybe();
+  botSchedKey=null;botStartWatch();botMaybe();startTakeoverWatch();
+  reclaimSeatIfBot(gid,pid,gdata);
   fOn('games/'+gid,function(snap){
     var gd=snap.val();
     if(!gd){onRoomDeleted(gid);return;}
     var oldTurn=gs?gs.currentTurn:null;
     gs=gd;
+    reclaimSeatIfBot(gid,pid,gd);
     renderBoard(gd);updateGameUI(gd,pid);renderChat(gd);
     botMaybe();
     // Announce turn change
@@ -1562,9 +1801,9 @@ function updateGameUI(gd,pid){
     var row=document.createElement('div');
     row.className='p-row'+(p.id===gd.currentTurn?' my-turn':'');
     row.setAttribute('role','listitem');
-    row.setAttribute('aria-label',p.name+': '+(p.bankrupt?'bankrupt':p.money+' rupees')+(p.id===gd.currentTurn?', current turn':''));
+    row.setAttribute('aria-label',p.name+(p.isBot?', bot':'')+': '+(p.bankrupt?'bankrupt':p.money+' rupees')+(p.id===gd.currentTurn?', current turn':''));
     row.innerHTML='<div class="p-av2" style="background:'+p.color+'" aria-hidden="true">'+String(p.name||'?').charAt(0).toUpperCase()+'</div>'
-      +'<div class="p-name'+(p.bankrupt?' p-out':'')+'">'+esc(p.name)+(p.id===pid?' (you)':'')+'</div>'
+      +'<div class="p-name'+(p.bankrupt?' p-out':'')+'">'+esc(p.name)+(p.isBot?' (bot)':'')+(p.id===pid?' (you)':'')+'</div>'
       +'<div class="p-money'+(p.bankrupt?' p-out':'')+'">RS'+p.money+'</div>';
     strip.appendChild(row);
   });
@@ -2148,20 +2387,39 @@ function announceTurn(){
 var quitArmed=0;
 async function quitGame(){
   if(!myGid){showScreen('screen-home');return;}
+  var playing=!!(gs&&gs.status==='playing');
+  var others=otherHumanSeats();
   var now=Date.now();
   if(!quitArmed||now-quitArmed>4000){
     quitArmed=now;
-    announceAlert('Leave the game? The room closes for everyone. Press Q again within four seconds to leave.');
+    var msg;
+    if(playing&&others.length){
+      msg='Leave the game? A bot will take over your seat and the game carries on for '+others.length+' other player'+(others.length===1?'':'s')+'. Press Q again within four seconds to leave.';
+    }else if(playing){
+      msg='Leave the game? You are the last player here, so the room ends. Press Q again within four seconds to leave.';
+    }else{
+      msg='Leave the game? The room closes for everyone. Press Q again within four seconds to leave.';
+    }
+    announceAlert(msg);
     return;
   }
   quitArmed=0;
-  botStop();
+  var gid=myGid,pid=myId;
+  var handed=false;
+  seatLeaving=true;
+  botStop();stopTakeoverWatch();
   stopHeartbeat();stopCloseWatch();clearPresence();detachFeed();
-  try{await fUpd('games/'+myGid,{status:'terminated',lastActivity:Date.now()});}catch(e){}
+  if(gL){fOff('games/'+gL);gL=null;}
+  if(playing&&others.length){
+    try{handed=await handSeatToBot(gid,pid,'leave');}catch(e){handed=false;}
+  }
+  if(!handed){
+    try{await fUpd('games/'+gid,{status:'terminated',lastActivity:Date.now()});}catch(e){}
+  }
   if(gL){fOff('games/'+gL);gL=null;}
   myGid=null;myId=null;isHost=false;gs=null;
   showScreen('screen-home');
-  announce('You left the game.');
+  announce(handed?'You left the game. A bot is now playing your seat, so the game carries on for the other players.':'You left the game.');
 }
 
 G('btn-cash').addEventListener('click',announceCash);
@@ -2460,6 +2718,7 @@ function botStop(){
   if(botTimer){clearTimeout(botTimer);botTimer=null;}
   if(botWatchTimer){clearInterval(botWatchTimer);botWatchTimer=null;}
   botBusy=false;botSchedKey=null;
+  stopTakeoverWatch();
 }
 
 function botSchedule(delay){
@@ -2961,6 +3220,103 @@ G('inp-wr-botlevel').addEventListener('change',async function(){
   announce('Bot difficulty set to '+(BOT_LEVELS[v]||v)+' for '+n+' bot'+(n===1?'':'s')+'.');
 });
 
+// ── A HUMAN'S SEAT BECOMES A BOT ─────────────────────────────
+// A game must not stop or end because one player walked away. The seat keeps
+// its name, money, position and properties, and a bot starts playing it. Every
+// takeover goes out through sayTo(), so it reaches the other players in the
+// chat log, in the shared event feed and in the polite live region, exactly
+// like a human action does.
+var takeoverTimer=null;
+var seatLeaving=false;         // true while this client hands its own seat over
+var ABANDON_MS=3*60*1000;      // no presence for this long and the seat goes to a bot
+var TAKEOVER_TICK_MS=15000;
+
+function startTakeoverWatch(){
+  stopTakeoverWatch();
+  takeoverTimer=setInterval(takeoverTick,TAKEOVER_TICK_MS);
+}
+function stopTakeoverWatch(){
+  if(takeoverTimer){clearInterval(takeoverTimer);takeoverTimer=null;}
+}
+
+// The other humans still in this game, for the leave question.
+function otherHumanSeats(){
+  var out=[];
+  if(!gs||!gs.players||!myId)return out;
+  Object.keys(gs.players).forEach(function(id){
+    var p=gs.players[id];
+    if(p&&!p.isBot&&!p.bankrupt&&id!==myId)out.push(p);
+  });
+  return out;
+}
+
+function botStyleForSeat(gd,pid){
+  var n=0;
+  Object.keys((gd&&gd.players)||{}).forEach(function(k){
+    var q=gd.players[k];
+    if(q&&q.isBot)n++;
+  });
+  return BOT_STYLE_LIST[n%BOT_STYLE_LIST.length];
+}
+
+// Turn one seat over to a bot. The player id stays the same, so the turn
+// order, the properties and every announcement still name the same seat.
+async function handSeatToBot(gid,pid,why){
+  var s;
+  try{s=await fGet('games/'+gid+'/players/'+pid);}catch(e){return false;}
+  var p=s&&s.val();
+  if(!p||p.isBot)return false;
+  var upd={
+    isBot:true,
+    botLevel:p.botLevel||'normal',
+    tookOverFrom:p.name||'Player',
+    tookOverAt:Date.now(),
+    style:p.style||botStyleForSeat(gs,pid),
+    lineIdx:0,
+    missingSince:null,
+    leftGame:(why==='leave')
+  };
+  try{await fUpd('games/'+gid+'/players/'+pid,upd);}catch(e){return false;}
+  var forOthers=(why==='leave')
+    ? (p.name+' left the game. A bot has taken over that seat, and the game carries on.')
+    : (p.name+' stopped answering, so a bot has taken over that seat. The game carries on.');
+  var forMe=(why==='leave')
+    ? 'A bot is now playing your seat. The game carries on for the other players.'
+    : forOthers;
+  sayTo('takeover',forMe,forOthers,'');
+  return true;
+}
+
+// A present client keeps its presence node alive, and the node disappears when
+// the browser goes away. A tab that is only hidden keeps its node, so nobody
+// loses their seat for switching apps.
+async function takeoverTick(){
+  if(!myGid||!gs||gs.status!=='playing'||!myId)return;
+  var players=gs.players||{},pres=gs.presence||{};
+  var ids=Object.keys(players);
+  for(var i=0;i<ids.length;i++){
+    var pid=ids[i],p=players[pid];
+    if(!p||p.isBot||p.bankrupt||pid===myId)continue;
+    if(pres[pid]){
+      if(p.missingSince)await fUpd('games/'+myGid+'/players/'+pid,{missingSince:null});
+      continue;
+    }
+    if(!p.missingSince){await fUpd('games/'+myGid+'/players/'+pid,{missingSince:Date.now()});continue;}
+    if(Date.now()-Number(p.missingSince)>ABANDON_MS)await handSeatToBot(myGid,pid,'gone');
+  }
+}
+
+// A player who comes back to a seat a bot is holding takes it back.
+function reclaimSeatIfBot(gid,pid,gd){
+  if(seatLeaving)return;
+  if(!gd||!gd.players||!pid)return;
+  if(String(pid).indexOf('bot')===0)return;
+  var p=gd.players[pid];
+  if(!p||!p.isBot)return;
+  fUpd('games/'+gid+'/players/'+pid,{isBot:false,tookOverFrom:null,leftGame:null,missingSince:null});
+  announceAlert('You are back in your seat. The bot has stopped playing it.');
+}
+
 // ── BOOT ──────────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded',function(){
   console.log('Indic Monopoly v2.0 starting...');
@@ -2974,6 +3330,8 @@ window.addEventListener('DOMContentLoaded',function(){
   }
   showScreen('screen-home');
   refreshResumeBtn();
+  var inviteCode=readJoinCode();
+  if(inviteCode)setTimeout(function(){startLinkJoin(inviteCode);},400);
   setTimeout(function(){sweepRooms();},3000);
   console.log('Game ready!');
 });
