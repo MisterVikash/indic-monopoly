@@ -264,6 +264,7 @@ body{font-family:"DM Sans",Arial,sans-serif;background:linear-gradient(135deg,#1
     <div id="wr-invite" style="max-width:520px;margin:4px auto 16px;text-align:left;background:rgba(255,107,0,.08);border:1px solid rgba(255,107,0,.25);border-radius:12px;padding:12px 14px">
       <label for="inp-wr-link" style="display:block;font-size:.78rem;color:rgba(255,255,255,.5);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Invite link</label>
       <input type="text" id="inp-wr-link" readonly value="" aria-describedby="wr-invite-help" style="width:100%;box-sizing:border-box;padding:12px 14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;font-size:.85rem;letter-spacing:0;font-family:monospace">
+      <p id="wr-link-text" style="margin:8px 0 0;font-size:.8rem;line-height:1.5;color:#FFB27A;font-family:monospace;word-break:break-all;text-align:left"></p>
       <div class="mrow" style="max-width:420px;margin:10px auto 0">
         <button class="btn-s" id="btn-copy-link" type="button">Copy invite link</button>
         <button class="btn-s" id="btn-share-link" type="button" style="display:none">Share link</button>
@@ -1468,7 +1469,12 @@ function stopWaiting(){wrL.forEach(function(g){fOff('games/'+g);});wrL=[];}
 // the phone's own share sheet when the browser has one.
 function showInvite(gid){
   var inp=G('inp-wr-link');
-  if(inp)inp.value=joinUrlFor(gid);
+  var link=joinUrlFor(gid);
+  if(inp)inp.value=link;
+  // The box is a text field, so a long address is cut off in it. This line
+  // wraps instead, so the whole link can always be read on screen.
+  var txt=G('wr-link-text');
+  if(txt)txt.textContent=link;
   var sh=G('btn-share-link');
   if(sh)sh.style.display=(navigator.share?'block':'none');
 }
